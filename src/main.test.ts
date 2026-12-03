@@ -177,7 +177,7 @@ describe('slop-node run with peers', function() {
 
 		const clearing = startCLI(['clear-peers'], dev);
 		expect(await clearing.exited).toEqual({ code: 0, signal: null });
-		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\n');
+		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\ncleared droppedPeers: 0\n');
 
 		const cleared = startCLI(['run'], dev);
 		await cleared.printed(API_LINE);
