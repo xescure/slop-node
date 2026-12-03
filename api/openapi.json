@@ -155,7 +155,7 @@
         "summary": "The peers the node knows",
         "responses": {
           "200": {
-            "description": "The node's peers.",
+            "description": "The node's peers, each representative with how it answers.",
             "content": {
               "application/json": {
                 "schema": {
@@ -164,7 +164,7 @@
                   "properties": {
                     "peers": {
                       "type": "array",
-                      "items": { "$ref": "#/components/schemas/Peer" }
+                      "items": { "$ref": "#/components/schemas/ListedPeer" }
                     }
                   },
                   "additionalProperties": false
@@ -478,6 +478,7 @@
       "get": {
         "operationId": "getAllRepresentatives",
         "summary": "Every representative the node knows, with weights and endpoints",
+        "description": "The node itself and each representative among its peers, current or not; a peer without voting weight only once the peer monitor has seen it answer at least 80% of its probes and it answered the last time it was tried (representativesMinSuccessRate in [Keeta TS] lib/node/index.d.ts).",
         "responses": {
           "200": {
             "description": "The representatives.",
@@ -1094,14 +1095,20 @@
         },
         "responses": {
           "200": {
-            "description": "Whether the message was accepted.",
+            "description": "Whether the message was accepted, the key the node holds, which a sender takes an answer without as the peer not reached [Keeta TS] index.js:75968-75993, and, in answer to a greeting as the message, the peers the node lists, highest voting weight first and at most 100 [Keeta TS] index.js:75484, 76484-76489, 78368-78391.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "required": ["success"],
                   "properties": {
-                    "success": { "type": "boolean" }
+                    "success": { "type": "boolean" },
+                    "key": { "$ref": "#/components/schemas/Account" },
+                    "peers": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": { "$ref": "#/components/schemas/Peer" }
+                    }
                   },
                   "additionalProperties": false
                 }
@@ -1957,6 +1964,58 @@
           }
         ]
       },
+      "ListedPeer": {
+        "description": "A peer as the node lists it: its record, and for a representative how it answers ([Keeta TS] api/node.d.ts, GetPeersAPIResponse).",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "key", "endpoints", "preferUpdates"],
+            "properties": {
+              "kind": { "const": 1 },
+              "key": { "$ref": "#/components/schemas/Account" },
+              "endpoints": { "$ref": "#/components/schemas/Endpoints" },
+              "preferUpdates": {
+                "type": "string",
+                "enum": ["http", "websocket"]
+              },
+              "signature": { "$ref": "#/components/schemas/Base64" },
+              "certificate": { "type": "null" },
+              "reachability": { "$ref": "#/components/schemas/PeerReachability" }
+            },
+            "additionalProperties": false,
+            "oneOf": [
+              { "type": "object", "required": ["signature"], "properties": { "signature": true } },
+              { "type": "object", "required": ["certificate"], "properties": { "certificate": true } }
+            ]
+          },
+          {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "const": 0 }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PeerReachability": {
+        "description": "How a representative answers, from the peer monitor's view (source monitor), or only from this node's own attempts (source local, every field of the view null), and whether it answered the last time it was tried (lib/p2p.d.ts, P2PPeerReachability) [Keeta TS] index.js:76494-76531.",
+        "type": "object",
+        "required": ["source", "viewAge", "reachable", "successRate", "failingSince", "answerTimeMedian", "answerTimeP90", "addSent", "addFailureRate", "answeredLastTime"],
+        "properties": {
+          "source": { "type": "string", "enum": ["monitor", "local"] },
+          "viewAge": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "reachable": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] },
+          "successRate": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "failingSince": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "answerTimeMedian": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "answerTimeP90": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "addSent": { "oneOf": [{ "type": "integer" }, { "type": "null" }] },
+          "addFailureRate": { "oneOf": [{ "type": "number" }, { "type": "null" }] },
+          "answeredLastTime": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
       "TimeStat": {
         "description": "How many events took a duration within \"range\", in milliseconds; a count of -1 marks a placeholder [Keeta TS] index.js:75899-75907.",
         "type": "object",
@@ -2025,7 +2084,7 @@
         "additionalProperties": false
       },
       "P2PSwitchStatistics": {
-        "description": "Message counts of the peer-to-peer switch (lib/p2p.d.ts, P2PSwitchStatistics).",
+        "description": "Message counts of the peer-to-peer switch, how long its broadcasts waited and what ended each wait, how long representatives dialed over HTTP took to answer, and how many peers it learned, dropped and refused (lib/p2p.d.ts, P2PSwitchStatistics) [Keeta TS] index.js:76768-76797. A representative running a release before 0.19.5 reports only the five counts this requires.",
         "type": "object",
         "required": ["incomingMessages", "outgoingMessagesPeerSuccess", "outgoingMessagesPeerFailure", "outgoingMessagesPeerFiltered", "outgoingMessagesPeerFailureUngreeted"],
         "properties": {
@@ -2033,7 +2092,47 @@
           "outgoingMessagesPeerSuccess": { "type": "integer" },
           "outgoingMessagesPeerFailure": { "type": "integer" },
           "outgoingMessagesPeerFiltered": { "type": "integer" },
-          "outgoingMessagesPeerFailureUngreeted": { "type": "integer" }
+          "outgoingMessagesPeerFailureUngreeted": { "type": "integer" },
+          "incomingAddMessages": { "type": "integer" },
+          "incomingAddMessagesSeen": { "type": "integer" },
+          "outgoingMessagesPeerFailureByKind": {
+            "description": "Messages to peers over HTTP that failed, by why they failed [Keeta TS] index.js:85298.",
+            "type": "object",
+            "required": ["blocked", "connection", "timeout", "httpStatus", "badResponse", "wrongKey"],
+            "properties": {
+              "blocked": { "type": "integer" },
+              "connection": { "type": "integer" },
+              "timeout": { "type": "integer" },
+              "httpStatus": { "type": "integer" },
+              "badResponse": { "type": "integer" },
+              "wrongKey": { "type": "integer" }
+            },
+            "additionalProperties": false
+          },
+          "broadcastWaitTime": { "$ref": "#/components/schemas/TimeStats" },
+          "broadcastWaitEndedBy": {
+            "type": "object",
+            "required": ["ackPeer", "grace", "allSettled"],
+            "properties": {
+              "ackPeer": { "type": "integer" },
+              "grace": { "type": "integer" },
+              "allSettled": { "type": "integer" }
+            },
+            "additionalProperties": false
+          },
+          "peerAnswerTime": { "$ref": "#/components/schemas/TimeStats" },
+          "peerChurn": {
+            "type": "object",
+            "required": ["learned", "dropped", "refusedRecentlyDropped", "refusedLimit", "refusedNewEndpoints"],
+            "properties": {
+              "learned": { "type": "integer" },
+              "dropped": { "type": "integer" },
+              "refusedRecentlyDropped": { "type": "integer" },
+              "refusedLimit": { "type": "integer" },
+              "refusedNewEndpoints": { "type": "integer" }
+            },
+            "additionalProperties": false
+          }
         },
         "additionalProperties": false
       },

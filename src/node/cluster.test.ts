@@ -6,7 +6,7 @@ import type { VoteStaple } from '@keetanetwork/keetanet-client/lib/vote.js';
 import { firstDifference } from '../conformance/mainnet/dump.js';
 import { publishedStaple, SPENDER, SPENDING, useClusters } from '../testing/cluster.js';
 import type { Cluster, ClusterMember, JoinerMode, PreferUpdates, RepresentativeFee } from '../testing/cluster.js';
-import { watchOpenHandles } from '../testing/open-handles.js';
+import { outlastBroadcastGrace, watchOpenHandles } from '../testing/open-handles.js';
 import { RECEIVER, STORAGES_UNDER_TEST } from '../testing/sdk.js';
 import type { StorageUnderTest } from '../testing/sdk.js';
 
@@ -272,9 +272,14 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		}
 		const healed = await spend(cluster, RECEIVER, 40n);
 
+		/*
+		 * Its peers back off from a representative they failed to reach, for up
+		 * to a minute once they had reached it [Keeta TS] index.js:75490,
+		 * 78491-78507, and their broadcasts skip it meanwhile
+		 * [Keeta TS] index.js:77334-77343, 77357, so whether they pass it a staple
+		 * this soon is not asserted; it votes for the staple all the same.
+		 */
 		expect(issuersOf(healed)).toEqual(keysOf(cluster.representatives));
-		// Back where its peers know it, it takes new staples from them again.
-		expect(third.deliveredStaples).toContain(healed.blocksHash.toString());
 		const dump = await convergedDump(cluster.representatives);
 		expect(dump).toContain(balanceLine(RECEIVER, 100n));
 	}, CLUSTER_TEST_TIMEOUT_MILLISECONDS);
@@ -341,6 +346,7 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		await spend(cluster, RECEIVER, 10n);
 
 		await cluster.stop();
+		await outlastBroadcastGrace();
 
 		expect(await handles.open()).toEqual([]);
 	}, CLUSTER_TEST_TIMEOUT_MILLISECONDS);

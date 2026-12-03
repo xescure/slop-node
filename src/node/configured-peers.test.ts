@@ -159,7 +159,10 @@ describe('peers configured through the environment', function() {
 		const [verified, ...others] = await second.node.switch.peers();
 		expect(others).toEqual([]);
 		expect(verified).toEqual(manualPeerOf(await first.node.switch.getOutgoingGreetingInfo()));
-		expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
+		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:77643-77649.
+		await vi.waitFor(async function() {
+			expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
+		}, { timeout: 5000, interval: 50 });
 	});
 
 	test('are dialed by a node voting on the test network, where this node may vote with peers, and greet it back', async function() {
@@ -170,7 +173,10 @@ describe('peers configured through the environment', function() {
 		await second.node.switch.wait();
 
 		expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
-		expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
+		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:77643-77649.
+		await vi.waitFor(async function() {
+			expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
+		}, { timeout: 5000, interval: 50 });
 	});
 
 	test('are remembered across a restart when the node keeps its state in Postgres', async function() {
@@ -215,12 +221,20 @@ describe('peers configured through the environment', function() {
 		expect(representativeKeys(await restarted.node.switch.peers())).toEqual([keyOf(first.representative)]);
 	});
 
-	test('learned of are dialed, and known once the node connects to them', async function() {
+	/*
+	 * A broadcast dials the peers the node learned of but has not reached, a
+	 * few at a time [Keeta TS] index.js:77299-77382, 77449-77456, and keeps
+	 * one as known once it greets back with the key it was dialed for
+	 * [Keeta TS] index.js:78420-78425, 77800-77819.
+	 */
+	test('learned of are dialed by a broadcast, and known once the node connects to them', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
-		const second = await nodes.start(await nodes.environmentFor('memory', SECOND), { discoveryPeriodMilliseconds: 50 });
+		const second = await nodes.start(await nodes.environmentFor('memory', SECOND));
 
 		// As the peers' exchange of advertisements leaves one.
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(first.representative), await first.node.switch.getOutgoingGreetingInfo());
+		expect(representativeKeys(await second.node.switch.peers())).toEqual([]);
+		await second.node.sendMessage('learned-peer-test', 'test', {}, 0);
 
 		await vi.waitFor(async function() {
 			expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
@@ -228,33 +242,33 @@ describe('peers configured through the environment', function() {
 	});
 
 	/*
-	 * A peer that prefers updates over HTTP is dialed without a greeting, and
-	 * taken as known and seen at once [Keeta TS] index.js:75144-75178, so that
-	 * the switch never learns that it answers at the node's own address.
+	 * The node answers at its own address with the key it holds now, so a
+	 * dial over HTTP of an advertisement a key it had before signed there is
+	 * never confirmed: the answer names another key
+	 * [Keeta TS] index.js:75968-75993. Over the WebSocket the switch counts
+	 * its own greeting written to the socket as reaching the peer
+	 * [Keeta TS] index.js:78362, 77098, 77110 before the greeting back, which
+	 * names another key, closes it [Keeta TS] index.js:78399-78410, so such a
+	 * peer is known until its record goes stale.
 	 */
-	test('learned of at the node\'s own address are not dialed, as only a key it had before advertises one there', async function() {
+	test('learned of at the node\'s own address, under a key it had before that prefers HTTP, are never known', async function() {
+		const preferUpdates = 'http';
 		const first = await nodes.start(await nodes.environmentFor('memory'));
-		const before = await nodes.start(await nodes.environmentFor('memory', { KEETANET_LOCAL_NODE_SEED_INDEX: '2', KEETANET_LOCAL_NODE_PREFER_UPDATES: 'http' }));
+		const before = await nodes.start(await nodes.environmentFor('memory', { KEETANET_LOCAL_NODE_SEED_INDEX: '2', KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdates }));
 		const pastSelf = await before.node.switch.getOutgoingGreetingInfo();
 		const port = new URL(before.node.config.endpoints?.p2p ?? '').port;
 		await before.stop();
-		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_LISTEN_PORT: port }), { discoveryPeriodMilliseconds: 50 });
-		const dialed = vi.spyOn(second.node.switch, 'addManualPeer');
-		function dialedKeys(): string[] {
-			return(representativeKeys(dialed.mock.calls.map(function([peer]): P2PPeer {
-				return(peer);
-			})));
-		}
+		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_LISTEN_PORT: port, KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdates }));
 
 		// As the peers' exchange of advertisements leaves them, the node's own before it changed keys among them.
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(before.representative), pastSelf);
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(first.representative), await first.node.switch.getOutgoingGreetingInfo());
+		await second.node.sendMessage('own-address-test', 'test', {}, 0);
 
-		// A round of dialing adds each peer it chose at once, so the round that dialed the first has dialed every peer it chose.
-		await vi.waitFor(function() {
-			expect(dialedKeys()).toContain(keyOf(first.representative));
+		await vi.waitFor(async function() {
+			expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
 		}, { timeout: 5000, interval: 50 });
-		expect(dialedKeys()).not.toContain(keyOf(before.representative));
+		expect(Object.keys(await second.node.switch.config.kv.getAll('knownPeers'))).not.toContain(keyOf(before.representative));
 	});
 
 	/*

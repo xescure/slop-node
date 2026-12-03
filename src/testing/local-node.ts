@@ -130,13 +130,12 @@ export function useLocalNodes(): LocalNodes {
 		const config: LimitedLocalNodeConfig = {
 			...network.nodeConfig(storage, requireAt(network.representatives, options.representative ?? 0), ledgerOptions),
 			log,
-			nodeOptions: { listenIP: LOOPBACK, listenPort: 0, ...options.nodeOptions }
+			nodeOptions: { listenIP: LOOPBACK, listenPort: 0, ...options.nodeOptions },
+			// The nodes listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+			p2p: { allowPrivatePeerEndpoints: true, ...options.p2p }
 		};
 		if (options.endpoints !== undefined) {
 			config.endpoints = { ...options.endpoints };
-		}
-		if (options.p2p !== undefined) {
-			config.p2p = options.p2p;
 		}
 		if (options.bootstrap !== undefined) {
 			config.bootstrap = options.bootstrap;

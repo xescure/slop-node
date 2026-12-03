@@ -15,7 +15,7 @@ Applies with "patch -p1" from the package root, after 0001, 0002 and 0003.
 
 --- a/client/index.js
 +++ b/client/index.js
-@@ -70786,7 +70786,8 @@
+@@ -72242,7 +72242,8 @@
              }
          }
          const weightTiming = __classPrivateFieldGet(this, _LedgerAtomicInterface_ledger, "f").node?.timing.startTime('db-add.getWeight');

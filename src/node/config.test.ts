@@ -1064,6 +1064,32 @@ describe('KEETANET_LOCAL_NODE_ENABLE_TOKEN_ADMIN_MODIFY_BALANCE', function() {
 	});
 });
 
+describe('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', function() {
+	test.each([['true', true], ['false', false]] as const)('reads %j', function(value, expected) {
+		expect(parse({ KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: value }).allowPrivatePeerEndpoints).toBe(expected);
+	});
+
+	test('is off unless set', function() {
+		expect(parse({}).allowPrivatePeerEndpoints).toBe(false);
+	});
+
+	test.each(['1', 'yes', 'TRUE'])('refuses %j', function(value) {
+		expect(problemOf({ KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: value })).toMatchObject({ kind: 'invalid', variable: 'KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', value });
+	});
+
+	test('is refused on the main network, as the switch refuses it there, and left off there unless set', function() {
+		const onMain = { KEETANET_LOCAL_NODE_NETWORK: 'main', KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting' };
+		expect(problemOf({ ...onMain, KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' })).toEqual({ kind: 'private-peer-endpoints-on-main-network' });
+		expect(parse({ ...onMain, KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'false' }).allowPrivatePeerEndpoints).toBe(false);
+	});
+
+	test.each(['test', 'dev', 'local'])('reaches the switch on %s', function(network) {
+		const config = parse({ KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting', KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' });
+		const node = localNodeConfig(config, { storageDriver: new MemoryLedgerStorage(), kv: null, log: new lib.Log() });
+		expect(node.p2p?.allowPrivatePeerEndpoints).toBe(true);
+	});
+});
+
 describe('KEETANET_LOCAL_NODE_BACKFILL_PROJECTION', function() {
 	test.each([['on', true], ['off', false]] as const)('reads %j', function(value, expected) {
 		expect(parse({ KEETANET_LOCAL_NODE_POSTGRES_URL: POSTGRES_URL, KEETANET_LOCAL_NODE_BACKFILL_PROJECTION: value }).backfillProjection).toBe(expected);
@@ -1186,6 +1212,10 @@ const DESCRIBED_PROBLEMS: { readonly [Kind in ConfigProblem['kind']]: { readonly
 		problem: { kind: 'voting-on-main-network', ledgerWriteMode: 'read-write' },
 		message: 'this node may not vote on Keeta\'s main network: set KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to read-only, bootstrap-only or no-voting (it is read-write)'
 	},
+	'private-peer-endpoints-on-main-network': {
+		problem: { kind: 'private-peer-endpoints-on-main-network' },
+		message: 'KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS lets peers name any address, port and scheme, which the switch refuses on Keeta\'s main network: leave it unset there'
+	},
 	'votes-in-memory': {
 		problem: { kind: 'votes-in-memory', network: 'test', ledgerWriteMode: 'read-write' },
 		message: 'a node voting on the test network needs KEETANET_LOCAL_NODE_POSTGRES_URL: in memory it forgets its votes and their serials each time it stops, and would vote against them: set KEETANET_LOCAL_NODE_POSTGRES_URL, or KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to read-only, bootstrap-only or no-voting (it is read-write)'
@@ -1288,7 +1318,7 @@ describe('the node configuration', function() {
 		expect(node.ledger.operations).toEqual({ enableTokenAdminModifyBalance: true });
 		expect(node.ledger.computeFeeFromBlocks).toBeTypeOf('function');
 		expect(node.stats.kv).toBe(kv);
-		expect(node.p2p).toEqual({ kv, useHTTPRepublish: false });
+		expect(node.p2p).toEqual({ kv, useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
 		expect(node.p2p?.kv).toBe(kv);
 		expect(node.log).toBe(log);
 		expect(node.nodeOptions).toEqual({ listenIP: '127.0.0.1', listenPort: 7000 });
@@ -1315,7 +1345,7 @@ describe('the node configuration', function() {
 		});
 		const node = localNodeConfig(config, { storageDriver: new MemoryLedgerStorage(), kv: null, log: new lib.Log() });
 		expect(node.endpoints).toEqual({ api: 'https://rep.example/api', p2p: 'wss://rep.example/p2p' });
-		expect(node.p2p).toEqual({ useHTTPRepublish: true });
+		expect(node.p2p).toEqual({ useHTTPRepublish: true, allowPrivatePeerEndpoints: false });
 		expect(node.manualPeers?.map(function(peer): string | undefined {
 			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
 				return(undefined);
@@ -1345,6 +1375,6 @@ describe('the node configuration', function() {
 		expect('endpoints' in node).toBe(false);
 		expect(node.stats.kv).toBeNull();
 		// Without a store of its own the switch keeps its peers in memory [Keeta TS] index.js:74021-74026.
-		expect(node.p2p).toEqual({ useHTTPRepublish: false });
+		expect(node.p2p).toEqual({ useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
 	});
 });

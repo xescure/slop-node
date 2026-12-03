@@ -4,6 +4,7 @@ import type { P2PConnection, P2PPeer, P2PPeerRep, P2PSwitch } from '@keetanetwor
 import type { JSONSerializableObject } from '@keetanetwork/keetanet-client/lib/utils/conversion.js';
 import { nodeNetworkClosedToP2P } from '../node/config.js';
 import { P2PInternals } from '../upstream/internals.js';
+import { assertNever } from '../util/assert-never.js';
 import type { DeclaredP2PGroup, DeclaredResult } from './declared.js';
 import { asPayload, requiredObject, requiredString } from './payload.js';
 import { definePOST } from './route.js';
@@ -105,31 +106,47 @@ function republishedPeer(message: ReadMessage): Buffer | undefined {
 	return(Buffer.from(JSON.stringify({ id: message.id, peer: advertisement.serialized, ttl: message.ttl })));
 }
 
+/** What a representative posts over HTTP, as the node takes it. */
+type PostedMessage =
+	/** A staple or a peer it passes on, to hand the switch. */
+	| { readonly kind: 'message'; readonly buffer: Buffer }
+	/** Its greeting as the message, which it sends to greet the node and to probe it. */
+	| { readonly kind: 'greeting' }
+	| { readonly kind: 'refused' };
+
 /**
- * The message to hand the switch, if it is one a representative posts over
- * HTTP: a staple [Keeta TS] index.js:72893-72895, 72955, or a peer it passes
- * on [Keeta TS] index.js:74977-74990. The sender's greeting arrives as the
- * greeting field, of which the signed part is taken; a greeting as the
- * message is refused, since the switch handles one on an HTTP connection as
- * it comes [Keeta TS] index.js:74362-74377, 75059-75093, filter included,
- * and under whatever advertisement it carries.
+ * The message as the node takes it, if it is one a representative posts
+ * over HTTP: a staple [Keeta TS] index.js:74520-74523, 74583, a peer it
+ * passes on [Keeta TS] index.js:78275-78296, or its greeting
+ * [Keeta TS] index.js:78368-78376, 78238-78245. The sender's greeting
+ * arrives as the greeting field too, of which the signed part is taken; a
+ * greeting as the message is not handed to the switch, which would handle
+ * it as it comes [Keeta TS] index.js:78600-78614, 78394-78466, filter
+ * included, and under whatever advertisement it carries.
  * The switch passes a test message on to every peer
- * [Keeta TS] index.js:74438-74441, which no node sends, and acts on no
- * other type [Keeta TS] index.js:72904-72938.
+ * [Keeta TS] index.js:78675-78678, which no node sends, and acts on no
+ * other type [Keeta TS] index.js:74532-74566.
  */
-function republishedMessage(text: string): Buffer | undefined {
+function postedMessage(text: string): PostedMessage {
 	const buffer = Buffer.from(text);
 	const message = readMessage(buffer);
 	if (message === undefined) {
-		return(undefined);
+		return({ kind: 'refused' });
 	}
 	switch (message.type) {
 		case 'add':
-			return(buffer);
-		case 'peer':
-			return(republishedPeer(message));
+			return({ kind: 'message', buffer });
+		case 'peer': {
+			const peer = republishedPeer(message);
+			if (peer === undefined) {
+				return({ kind: 'refused' });
+			}
+			return({ kind: 'message', buffer: peer });
+		}
+		case 'greeting':
+			return({ kind: 'greeting' });
 		default:
-			return(undefined);
+			return({ kind: 'refused' });
 	}
 }
 
@@ -173,60 +190,89 @@ function deliver(node: Node, connection: P2PConnection, message: Buffer): void {
 	void receive(node, connection, message);
 }
 
+type MessageAnswer = DeclaredResult<DeclaredP2PGroup['message']['POST']>;
+
+/**
+ * Every answer names the key the node holds, as a representative's does
+ * [Keeta TS] api/p2p.d.ts, since the sender takes an answer without it, or
+ * with another key, as the peer not reached: anyone can sign an
+ * advertisement naming another node's endpoints
+ * [Keeta TS] index.js:75968-75993.
+ */
+function answer(node: Node, success: boolean, peers?: JSONSerializableObject[]): MessageAnswer {
+	const answered: MessageAnswer = { success };
+	const key = node.config.ledgerPrivateKey;
+	if (key !== undefined) {
+		answered.key = key.publicKeyString.get();
+	}
+	if (peers !== undefined) {
+		answered.peers = peers;
+	}
+	return(answered);
+}
+
 /**
  * A peer-to-peer message a representative posts over HTTP, with its own
- * advertisement as the greeting [Keeta TS] index.js:73706-73729. The message
+ * advertisement as the greeting [Keeta TS] index.js:76411-76435. The message
  * reaches the switch on a connection to the sender, as the sender's greeting
  * and then the message, since the switch handles a greeting on an HTTP
- * connection even from a peer it knows [Keeta TS] index.js:74362-74377.
+ * connection even from a peer it knows [Keeta TS] index.js:78600-78614. The
+ * connection is inbound, so the switch never sends on it
+ * [Keeta TS] index.js:75968-75971, 78280-78287.
  *
  * A valid advertisement reaches the switch as the sender's greeting whatever
- * the message is: a representative's first post to the node is its greeting
- * as the message [Keeta TS] index.js:74204-74214, 75052-75056, which is
- * refused, and the node answers the greeting with every peer it knows
- * [Keeta TS] index.js:74977-74990, 75103 as the switch would.
+ * the message is. A sender greets the node with its greeting as the message,
+ * both when it dials the node and when it probes it, and learns from the
+ * answer the peers the node lists [Keeta TS] index.js:78368-78391,
+ * 78238-78260, which the switch names [Keeta TS] index.js:76484-76489: the
+ * answer lists them, and takes the greeting.
  *
  * The answer says whether the message was taken: the greeting a valid
  * advertisement and the message one a representative posts over HTTP. The
  * switch handles it after the answer, as it handles a message on a WebSocket
- * without the sender waiting [Keeta TS] index.js:73873-73880. It must:
- * handling a staple syncs the node [Keeta TS] index.js:72927, which waits for
- * the node's own posts to peers [Keeta TS] index.js:72868-72874,
- * 74188-74194, so two nodes each handling the other's post before answering
+ * without the sender waiting [Keeta TS] index.js:76151-76158. It must:
+ * handling a staple syncs the node [Keeta TS] index.js:74555, which waits
+ * for the node's own posts to peers [Keeta TS] index.js:74436-74442,
+ * 76761-76767, so two nodes each handling the other's post before answering
  * it would each wait for the other.
  *
- * The message does not wait for the greeting, whose handling also sends the
- * sender every peer the node knows: the connection already carries the
- * sender's advertisement [Keeta TS] index.js:73686-73692, and the messages
- * one sender posts are handled in the order they arrive, as on a WebSocket,
- * rather than a message whose greeting the switch has already seen
- * overtaking the one before it.
+ * The message does not wait for the greeting: the connection already carries
+ * the sender's advertisement [Keeta TS] index.js:75921-75930, and the
+ * messages one sender posts are handled in the order they arrive, as on a
+ * WebSocket, rather than a message whose greeting the switch has already
+ * seen overtaking the one before it.
  *
  * A node whose network is closed to its peer-to-peer surface
  * (networkClosedToP2P) refuses every message unread: the greeting alone
- * would make the sender a peer the node broadcasts to
- * [Keeta TS] index.js:74761, 75074-75078, and one it remembers. So does a node
- * handling as many messages posted over HTTP as its peer limits allow.
+ * would make the sender a candidate peer the node remembers
+ * [Keeta TS] index.js:78427-78433, 77668-77738. So does a node handling as
+ * many messages posted over HTTP as its peer limits allow.
  */
-function handleMessage(request: APIRequest, body: unknown): Promise<DeclaredResult<DeclaredP2PGroup['message']['POST']>> {
+async function handleMessage(request: APIRequest, body: unknown): Promise<MessageAnswer> {
 	const node = request.node;
 	if (nodeNetworkClosedToP2P(node.config.network, node.ledger.ledgerWriteMode) !== undefined || postedHandledBy(node.switch) >= request.peerLimits.postedMessages) {
-		return(Promise.resolve({ success: false }));
+		return(answer(node, false));
 	}
 	const payload = asPayload(body);
 	const text = requiredString(payload, 'message');
 	const advertisement = signedAdvertisementOf(requiredObject(payload, 'greeting'));
 	if (advertisement === undefined) {
-		return(Promise.resolve({ success: false }));
+		return(answer(node, false));
 	}
 	const connection = new P2PInternals.HTTPConnection(advertisement.peer, node.switch);
 	deliver(node, connection, greetingMessage(advertisement));
-	const message = republishedMessage(text);
-	if (message === undefined) {
-		return(Promise.resolve({ success: false }));
+	const message = postedMessage(text);
+	switch (message.kind) {
+		case 'greeting':
+			return(answer(node, true, await node.switch.greetingPeerList()));
+		case 'message':
+			deliver(node, connection, message.buffer);
+			return(answer(node, true));
+		case 'refused':
+			return(answer(node, false));
+		default:
+			return(assertNever(message));
 	}
-	deliver(node, connection, message);
-	return(Promise.resolve({ success: true }));
 }
 
 /** The routes peers use to reach the node over HTTP, below /p2p. */

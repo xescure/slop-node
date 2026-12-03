@@ -56,6 +56,7 @@ export const NODE_VARIABLES = [
 	'KEETANET_LOCAL_NODE_ENDPOINT_P2P',
 	'KEETANET_LOCAL_NODE_PREFER_UPDATES',
 	'KEETANET_LOCAL_NODE_MANUAL_PEERS',
+	'KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS',
 	'KEETANET_LOCAL_NODE_BOOTSTRAP_PEERS',
 	'KEETANET_LOCAL_NODE_BOOTSTRAP_MIN_INTERVAL_MS',
 	'KEETANET_LOCAL_NODE_MAX_PEER_SOCKETS',
@@ -186,6 +187,7 @@ export type ConfigProblem =
 	| { readonly kind: 'fee-recipient-without-fee'; readonly variable: ConfigVariable }
 	| { readonly kind: 'too-many-fee-accounts'; readonly count: number; readonly maximum: number }
 	| { readonly kind: 'voting-on-main-network'; readonly ledgerWriteMode: VotingWriteMode }
+	| { readonly kind: 'private-peer-endpoints-on-main-network' }
 	| { readonly kind: 'votes-in-memory'; readonly network: PeerVotingNetwork; readonly ledgerWriteMode: VotingWriteMode }
 	| { readonly kind: 'peers-on-keeta-network'; readonly network: Networks; readonly ledgerWriteMode: VotingWriteMode; readonly variable: PeerVariable }
 	| { readonly kind: 'peers-on-public-network'; readonly network: PublicNetwork; readonly ledgerWriteMode: LedgerWriteMode }
@@ -227,6 +229,8 @@ function describeProblem(problem: ConfigProblem): string {
 			return(`KEETANET_LOCAL_NODE_FEE_SEED_MIN_INDEX and KEETANET_LOCAL_NODE_FEE_SEED_MAX_INDEX name ${String(problem.count)} fee accounts, but at most ${String(problem.maximum)} are derived`);
 		case 'voting-on-main-network':
 			return(`this node may not vote on Keeta's main network: set KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to ${alternatives(NON_VOTING_WRITE_MODES)} (it is ${problem.ledgerWriteMode})`);
+		case 'private-peer-endpoints-on-main-network':
+			return('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS lets peers name any address, port and scheme, which the switch refuses on Keeta\'s main network: leave it unset there');
 		case 'votes-in-memory':
 			return(`a node voting on the ${problem.network} network needs KEETANET_LOCAL_NODE_POSTGRES_URL: in memory it forgets its votes and their serials each time it stops, and would vote against them: set KEETANET_LOCAL_NODE_POSTGRES_URL, or KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to ${alternatives(NON_VOTING_WRITE_MODES)} (it is ${problem.ledgerWriteMode})`);
 		case 'peers-on-keeta-network':
@@ -329,6 +333,15 @@ export type EnvironmentConfig = {
 	/** How the node asks its peers to send it staples. */
 	readonly preferUpdates: P2PUpdateOptions;
 	readonly manualPeers: readonly ManualPeer[];
+	/**
+	 * Whether the switch dials and keeps peers at any scheme, port and
+	 * address, loopback and private networks included, rather than only
+	 * https and wss on port 443 at public addresses, or private ones for
+	 * manual peers [Keeta TS] index.js:85158-85253. Off by default, as
+	 * upstream has it, and refused on the main network, as upstream refuses
+	 * it there [Keeta TS] index.js:76386-76391.
+	 */
+	readonly allowPrivatePeerEndpoints: boolean;
 	/** The API endpoints of representatives the node bootstraps from without dialing them. */
 	readonly bootstrapPeers: readonly string[];
 	/** How long each peer the node bootstraps from is left without a request between two of them; 0 leaves them as they come. */
@@ -1262,6 +1275,16 @@ function readEndpoints(reader: EnvironmentReader, listen: ListenAddress): Advert
 	return(endpoints);
 }
 
+function readAllowPrivatePeerEndpoints(reader: EnvironmentReader, network: NetworkSelection): boolean {
+	const allowed = reader.read('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', function(text: string): boolean {
+		return(parseBoolean('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', text));
+	}, false);
+	if (allowed && network.network === NetworkConfig.NetworkIDs.main) {
+		throw(new ConfigError({ kind: 'private-peer-endpoints-on-main-network' }));
+	}
+	return(allowed);
+}
+
 /**
  * The node the environment describes, refused where its network is closed
  * to it (closureToP2P), so that it never votes on Keeta's main network nor
@@ -1304,6 +1327,7 @@ export function getConfigFromEnv(environment: Environment, representatives: Know
 		manualPeers: reader.read('KEETANET_LOCAL_NODE_MANUAL_PEERS', function(text: string): ManualPeer[] {
 			return(parseManualPeers(text, representative, network, representatives));
 		}, byDefault.manual),
+		allowPrivatePeerEndpoints: readAllowPrivatePeerEndpoints(reader, network),
 		bootstrapPeers: reader.read('KEETANET_LOCAL_NODE_BOOTSTRAP_PEERS', function(text: string): string[] {
 			return(parseBootstrapPeers(text, network, representatives));
 		}, byDefault.bootstrap),
@@ -1380,7 +1404,7 @@ export function localNodeConfig(config: EnvironmentConfig, resources: NodeResour
 			operations: { enableTokenAdminModifyBalance: config.enableTokenAdminModifyBalance }
 		},
 		stats: { kv },
-		p2p: { useHTTPRepublish: usesHTTPRepublish(config.preferUpdates) },
+		p2p: { useHTTPRepublish: usesHTTPRepublish(config.preferUpdates), allowPrivatePeerEndpoints: config.allowPrivatePeerEndpoints },
 		nodeOptions: { listenIP: config.listen.ip, listenPort: config.listen.port },
 		manualPeers: [...config.manualPeers],
 		peerLimits: config.peerLimits

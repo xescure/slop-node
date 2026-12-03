@@ -5,6 +5,12 @@ import type { SwitchReceiveMethod } from '../upstream/internals.js';
 
 const LOG_SOURCE = 'P2P';
 
+/** What the switch answers for a message it handled: whether it took it, and its type, or null if it could not read one. */
+type Receipt = Awaited<ReturnType<SwitchReceiveMethod['recvMessageFromPeer']>>;
+
+/** The answer for a message the node did not hand to the switch, or whose handling failed. */
+const NOT_TAKEN: Receipt = { accepted: false, type: null };
+
 /**
  * How long stopping waits for the messages the switch is handling: handling
  * one can wait on the node's own messages to peers, which have no time limit
@@ -23,16 +29,16 @@ export const MESSAGE_SETTLE_MILLISECONDS = 5000;
  */
 export class SwitchMessages {
 	readonly #log: Logger;
-	readonly #handling = new Set<Promise<boolean>>();
+	readonly #handling = new Set<Promise<Receipt>>();
 	#refusing = false;
 
 	constructor(p2pSwitch: P2PSwitch, log: Logger) {
 		this.#log = log;
 		wrapSwitchReceive(p2pSwitch, (upstream: SwitchReceiveMethod): SwitchReceiveMethod => {
 			return({
-				recvMessageFromPeer: (from: P2PConnection, buffer: Buffer | ArrayBuffer): Promise<boolean> => {
+				recvMessageFromPeer: (from: P2PConnection, buffer: Buffer | ArrayBuffer): Promise<Receipt> => {
 					if (this.#refusing) {
-						return(Promise.resolve(false));
+						return(Promise.resolve(NOT_TAKEN));
 					}
 					return(this.#track(upstream.recvMessageFromPeer(from, buffer)));
 				}
@@ -57,10 +63,10 @@ export class SwitchMessages {
 		this.#refusing = false;
 	}
 
-	#track(handling: Promise<boolean>): Promise<boolean> {
-		const tracked = handling.catch((error: unknown): boolean => {
+	#track(handling: Promise<Receipt>): Promise<Receipt> {
+		const tracked = handling.catch((error: unknown): Receipt => {
 			this.#log.error(LOG_SOURCE, 'Handling a message from a peer failed:', error);
-			return(false);
+			return(NOT_TAKEN);
 		}).finally((): void => {
 			this.#handling.delete(tracked);
 		});

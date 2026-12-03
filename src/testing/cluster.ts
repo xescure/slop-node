@@ -344,7 +344,7 @@ export class ClusterMember {
 	#observe(node: LocalNode, storage: OpenedStorage): Set<() => void> {
 		const adds = this.#adds;
 		const receive = node.switch.recvMessageFromPeer.bind(node.switch);
-		node.switch.recvMessageFromPeer = function(from: P2PConnection, buffer: Buffer | ArrayBuffer): Promise<boolean> {
+		node.switch.recvMessageFromPeer = function(from: P2PConnection, buffer: Buffer | ArrayBuffer): ReturnType<typeof receive> {
 			const message = messageOf(buffer);
 			if (message?.type === 'add') {
 				adds.push(message.id);
@@ -565,6 +565,8 @@ export class Cluster {
 			KEETANET_INITIAL_TRUSTED_ACCOUNT: trustedRoot.publicKeyString.get(),
 			KEETANET_LOCAL_NODE_LISTEN_IP: LOOPBACK,
 			KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdatesOf(this.#options),
+			// The members listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+			KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true',
 			...extra
 		};
 		let given: VoteStaple | undefined;

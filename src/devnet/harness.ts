@@ -332,6 +332,8 @@ export class DevnetNode {
 			KEETANET_LOCAL_NODE_LISTEN_IP: LOOPBACK,
 			KEETANET_LOCAL_NODE_ENDPOINT_API: this.apiURL,
 			KEETANET_LOCAL_NODE_ENDPOINT_P2P: this.p2pURL,
+			// The nodes listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+			KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true',
 			...feeEnvironmentOf(this.index),
 			...this.#peers,
 			...clockEnvironment(this.#clock)

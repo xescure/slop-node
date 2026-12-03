@@ -8,6 +8,7 @@ import { answerError, ERROR_STATUS, newErrorID } from '../api/errors.js';
 import type { ErrorBody } from '../api/errors.js';
 import { API_ROUTES, invokeRoute } from '../api/index.js';
 import type { APIRequest, Route } from '../api/index.js';
+import { P2PInternals } from '../upstream/internals.js';
 import { assertNever } from '../util/assert-never.js';
 import type { AssertNever } from '../util/assert-never.js';
 import type { ClassSurface } from '../util/class-surface.js';
@@ -24,18 +25,13 @@ import { close, listen } from './server.js';
 import type { Listening, ListenTarget } from './server.js';
 import { NodeStats } from './stats.js';
 import { SwitchStore } from './switch-store.js';
-import { VerifiedPeerStore } from './verified-peers.js';
-import { DISCOVERY_PERIOD_MILLISECONDS, DiscoveredPeerDialer } from './discovered-peers.js';
+import { recordDialedGreetings, VerifiedPeerStore } from './verified-peers.js';
 import { recordNoTiming } from './timing.js';
 
 export type { ApiErrorResponse, LocalNodeConfig } from '@keetanetwork/keetanet-client/lib/node/local.js';
 
-/**
- * Upstream's configuration of the node, how much it takes from peers at
- * once, DEFAULT_PEER_LIMITS unless given, and how often it dials the peers it
- * discovered, DISCOVERY_PERIOD_MILLISECONDS unless given.
- */
-export type LimitedLocalNodeConfig = LocalNodeConfig & { peerLimits?: PeerLimits; discoveryPeriodMilliseconds?: number };
+/** Upstream's configuration of the node, and how much it takes from peers at once, DEFAULT_PEER_LIMITS unless given. */
+export type LimitedLocalNodeConfig = LocalNodeConfig & { peerLimits?: PeerLimits };
 
 const lib = KeetaNet.lib;
 
@@ -239,10 +235,8 @@ export class LocalNode extends ClientNode {
 	readonly #switchStore: SwitchStore;
 	readonly #verifiedPeers: VerifiedPeerStore;
 	#bootstrap: BootstrapClient | undefined;
-	#discovery: DiscoveredPeerDialer | undefined;
 	#running = false;
 	readonly #peerLimits: PeerLimits;
-	readonly #discoveryPeriodMilliseconds: number;
 
 	constructor(config: LimitedLocalNodeConfig) {
 		super(withoutManualPeers(config));
@@ -250,12 +244,12 @@ export class LocalNode extends ClientNode {
 		recordNoTiming(this.timing);
 		this.stats = new NodeStats(config.stats);
 		this.#peerLimits = config.peerLimits ?? DEFAULT_PEER_LIMITS;
-		this.#discoveryPeriodMilliseconds = config.discoveryPeriodMilliseconds ?? DISCOVERY_PERIOD_MILLISECONDS;
 		this.#connections = new SwitchConnections(this.switch, this.log);
 		this.#messages = new SwitchMessages(this.switch, this.log);
 		this.#switchStore = new SwitchStore(this.switch.config.kv);
 		this.#verifiedPeers = new VerifiedPeerStore(this.#switchStore);
 		this.switch.config.kv = this.#verifiedPeers;
+		recordDialedGreetings(this.switch, this.#verifiedPeers);
 		// Outside production Express answers a failure that escapes every handler with its stack.
 		this.#app.set('env', 'production');
 	}
@@ -389,6 +383,7 @@ export class LocalNode extends ClientNode {
 		this.#messages.open();
 		try {
 			await this.#refusePeersWhereClosed();
+			this.#refuseManualPeersTheSwitchRefuses();
 			await this.#verifiedPeers.repair();
 			await super.run();
 			const target = listenTarget(this.config);
@@ -408,7 +403,6 @@ export class LocalNode extends ClientNode {
 			for (const peer of this.config.manualPeers ?? []) {
 				this.switch.addManualPeer(peer);
 			}
-			this.#discovery = this.#startDiscovery();
 			this.#bootstrap = this.#startBootstrap();
 		} catch (error) {
 			this.#running = false;
@@ -439,23 +433,25 @@ export class LocalNode extends ClientNode {
 		}
 	}
 
-	/** A node open to peers also dials those it learns of, but none it is configured with, nor itself under any key it had. */
-	#startDiscovery(): DiscoveredPeerDialer | undefined {
-		if (!this.#openToPeers()) {
-			return(undefined);
-		}
-		const excluded = new Set((this.config.manualPeers ?? []).flatMap(function(peer): string[] {
-			if (!('key' in peer)) {
-				return([]);
+	/**
+	 * The switch logs and skips a manual peer whose endpoints its address
+	 * policy refuses, and dials the others [Keeta TS] index.js:76692-76699,
+	 * so a node would otherwise start without a peer it was given and say so
+	 * only in its log. A manual peer may use a private address, and only an
+	 * https and wss endpoint on an allowed port, unless the policy is lifted
+	 * [Keeta TS] index.js:85158-85253.
+	 */
+	#refuseManualPeersTheSwitchRefuses(): void {
+		const { allowPrivatePeerEndpoints, allowedPeerPorts } = this.switch.config;
+		for (const peer of this.config.manualPeers ?? []) {
+			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
+				continue;
 			}
-			return([peer.key.publicKeyString.get()]);
-		}));
-		if (this.config.ledgerPrivateKey !== undefined) {
-			excluded.add(this.config.ledgerPrivateKey.publicKeyString.get());
+			const reason = P2PInternals.checkPeerEndpoints(peer.endpoints, { manual: true, allowPrivate: allowPrivatePeerEndpoints, allowedPorts: allowedPeerPorts });
+			if (reason !== null) {
+				throw(new LocalNodeError({ kind: 'manual-peer-endpoints-refused', key: peer.key.publicKeyString.get(), reason }));
+			}
 		}
-		const discovery = new DiscoveredPeerDialer(this.switch, { keys: excluded, address: this.config.endpoints?.p2p }, this.log);
-		discovery.start(this.#discoveryPeriodMilliseconds);
-		return(discovery);
 	}
 
 	#openToPeers(): boolean {
@@ -513,7 +509,6 @@ export class LocalNode extends ClientNode {
 	 * connections refuse its dial, and the detached store takes its writes.
 	 */
 	override async stop(): Promise<void> {
-		this.#discovery?.stop();
 		await this.#bootstrap?.stop();
 		const peers = this.#peers;
 		this.#peers = undefined;

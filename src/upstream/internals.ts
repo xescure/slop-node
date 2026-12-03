@@ -6,6 +6,7 @@ import type { KVStorageProviderMemory } from '@keetanetwork/keetanet-client/lib/
 import type { IdempotentKey } from '@keetanetwork/keetanet-client/lib/ledger/index.js';
 import type { P2PHttpConnection as HTTPConnectionClass, P2PPeerFromJSO, P2PPeerToJSO, P2PSwitch, P2PWebSocket } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { StatsPending as StatsPendingClass } from '@keetanetwork/keetanet-client/lib/stats.js';
+import type { checkPeerEndpoints } from '@keetanetwork/keetanet-client/lib/utils/peer-endpoint.js';
 
 export type LedgerInternalsAPI = {
 	readonly LedgerStorageBase: typeof LedgerStorageBase;
@@ -89,6 +90,7 @@ export type P2PInternalsAPI = {
 	readonly P2PPeerToJSO: typeof P2PPeerToJSO;
 	readonly P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: number;
 	readonly WebSocketServer: BundledWebSocketServerConstructor;
+	readonly checkPeerEndpoints: typeof checkPeerEndpoints;
 };
 
 const requiredP2PInternals = {
@@ -97,10 +99,11 @@ const requiredP2PInternals = {
 	P2PPeerFromJSO: true,
 	P2PPeerToJSO: true,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: true,
-	WebSocketServer: true
+	WebSocketServer: true,
+	checkPeerEndpoints: true
 } satisfies Record<keyof P2PInternalsAPI, true>;
 
-// The published package exports only the switch; patches/ adds its connection classes and the "ws" it bundles to lib.
+// The published package exports only the switch; patches/ adds its connection classes, the "ws" it bundles and its peer address check to lib.
 const exposedP2P: object | undefined = KeetaNet.lib.P2PInternals;
 const missingP2P = findMissingInternals(exposedP2P, requiredP2PInternals);
 if (missingP2P.length > 0) {
@@ -127,7 +130,8 @@ export const P2PInternals: P2PInternalsAPI = {
 	P2PPeerFromJSO: KeetaNet.lib.P2PInternals.P2PPeerFromJSO,
 	P2PPeerToJSO: KeetaNet.lib.P2PInternals.P2PPeerToJSO,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: KeetaNet.lib.P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES,
-	WebSocketServer: exposedWebSocketServer
+	WebSocketServer: exposedWebSocketServer,
+	checkPeerEndpoints: KeetaNet.lib.P2PInternals.checkPeerEndpoints
 };
 
 /** How a switch takes and lets go of its connections; both are public in lib/p2p.d.ts. */
