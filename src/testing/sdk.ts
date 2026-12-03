@@ -5,7 +5,6 @@ import type { VoteStaple } from '@keetanetwork/keetanet-client/lib/vote.js';
 import { getConfigFromEnv, localNodeConfig, publicOnly } from '../node/config.js';
 import type { Environment, EnvironmentConfig } from '../node/config.js';
 import { LocalNode } from '../node/local.js';
-import type { LimitedLocalNodeConfig } from '../node/local.js';
 import { closeStorage, nodeResourcesOf, openStorage } from '../node/storage.js';
 import { assertNever } from '../util/assert-never.js';
 import { deriveTestKeys, NO_REPRESENTATIVES, TEST_NETWORK_SEEDS } from './network.js';
@@ -23,7 +22,7 @@ export const STORAGES_UNDER_TEST: readonly StorageUnderTest[] = ['memory', 'post
 
 const keys = deriveTestKeys(TEST_NETWORK_SEEDS, 1);
 
-/** The trusted root with its private key: whoever initializes the network signs with it [Keeta TS] index.js:61555-61573. */
+/** The trusted root with its private key: whoever initializes the network signs with it [Keeta TS] index.js:62862-62880. */
 export const TRUSTED_SIGNER: Account = keys.trustedSigner;
 
 /** The representative a node of NODE_ENVIRONMENT votes as. */
@@ -46,15 +45,17 @@ export function stapleHashes(entries: readonly { readonly voteStaple: VoteStaple
 export const NODE_ENVIRONMENT: Environment = {
 	KEETANET_LOCAL_NODE_SEED: TEST_NETWORK_SEEDS.representative,
 	KEETANET_INITIAL_TRUSTED_ACCOUNT: keys.trustedRoot.publicKeyString.get(),
-	KEETANET_LOCAL_NODE_LISTEN_PORT: '0'
+	KEETANET_LOCAL_NODE_LISTEN_PORT: '0',
+	// Nodes of a test listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+	KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true'
 };
 
 /*
- * Network 0 has no alias of its own [Keeta TS] index.js:62436-62464, but the
+ * Network 0 has no alias of its own [Keeta TS] index.js:63888-63916, but the
  * client takes one, and the node's configuration gives it "test". The client
  * reads that network's defaults only for the publish aid, which stays off, and
  * for the trusted account UserClient.history() computes effects with
- * [Keeta TS] index.js:61863, which the scenarios do not read.
+ * [Keeta TS] index.js:63186, which the scenarios do not read.
  */
 const LOCAL_NETWORK = 0n;
 const LOCAL_NETWORK_ALIAS = 'test';
@@ -79,16 +80,13 @@ export function endpointOf(apiURL: string, representative: Account): Representat
 	return({ host: new URL(apiURL).host, representative: publicOnly(representative) });
 }
 
-/** What a node is configured with beside its environment. */
-export type NodeSettings = Pick<LimitedLocalNodeConfig, 'discoveryPeriodMilliseconds'>;
-
 export type SDKNodes = {
 	/** A fresh database of the migrated template, dropped after the test. */
 	readonly database: () => Promise<TestDatabase>;
 	/** The environment of a node keeping its ledger in a fresh store of that kind. */
 	readonly environmentFor: (storage: StorageUnderTest, extra?: Environment) => Promise<Environment>;
-	/** Starts a node of the environment, with the configuration's own settings given beside it. */
-	readonly start: (environment: Environment, settings?: NodeSettings) => Promise<ServingNode>;
+	/** Starts a node of the environment. */
+	readonly start: (environment: Environment) => Promise<ServingNode>;
 	/** A client of the official SDK that knows only that representative. */
 	readonly userClient: (endpoint: RepresentativeEndpoint, signer: Account | null) => UserClient;
 };
@@ -131,11 +129,10 @@ export function useSDKNodes(): SDKNodes {
 		}
 	}
 
-	async function start(environment: Environment, settings: NodeSettings = {}): Promise<ServingNode> {
+	async function start(environment: Environment): Promise<ServingNode> {
 		const config = getConfigFromEnv(environment, NO_REPRESENTATIVES);
 		const storage = openStorage(config.storage);
-		// Onto the configuration itself: bootstrapFrom and paceBootstrap keep their settings by that object.
-		const node = new LocalNode(Object.assign(localNodeConfig(config, nodeResourcesOf(storage, new lib.Log())), settings));
+		const node = new LocalNode(localNodeConfig(config, nodeResourcesOf(storage, new lib.Log())));
 		let stopping: Promise<void> | undefined;
 		const stop = function(): Promise<void> {
 			stopping ??= node.stop().finally(function() {

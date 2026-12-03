@@ -1,6 +1,8 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { Account } from '@keetanetwork/keetanet-client/lib/account.js';
 import type { Endpoints } from '@keetanetwork/keetanet-client/config/index.js';
+import type { P2PPeerReachability } from '@keetanetwork/keetanet-client/lib/p2p.js';
+import { assertNever } from '../util/assert-never.js';
 import { accountStates, requestedAccount } from './account.js';
 import type { DeclaredLedgerGroup, DeclaredResult } from './declared.js';
 import { historyPage } from './history.js';
@@ -22,7 +24,7 @@ function getBlockByHash(request: APIRequest, text: string): Promise<DeclaredResu
 
 /**
  * The block on the main ledger whose previous is the block named
- * [Keeta TS] index.js:60253-60261.
+ * [Keeta TS] index.js:61534-61542.
  * [node-lite] adapted from getBlockSuccessor.
  */
 async function getBlockSuccessor(request: APIRequest, text: string): Promise<DeclaredResult<DeclaredLedgerGroup['block'][':blockhash']['successor']['GET']>> {
@@ -52,33 +54,74 @@ function getRepresentativeByAccount(request: APIRequest, text: string): Promise<
 
 type RepresentativeEntry = DeclaredResult<DeclaredLedgerGroup['representatives']['GET']>['representatives'][number];
 
-type AdvertisedRepresentative = { readonly key: Account; readonly endpoints: Endpoints };
+/**
+ * How a representative the node lists answers: the node itself always does,
+ * and a peer as the switch tells.
+ */
+type Answering = { readonly kind: 'self' } | { readonly kind: 'peer'; readonly reachability: P2PPeerReachability | null };
+
+type AdvertisedRepresentative = { readonly key: Account; readonly endpoints: Endpoints; readonly answering: Answering };
+
+/**
+ * The smallest share of the peer monitor's probes a representative without
+ * voting weight must have answered to be listed, as upstream's default has it
+ * (representativesMinSuccessRate in [Keeta TS] lib/node/index.d.ts).
+ */
+export const REPRESENTATIVES_MIN_SUCCESS_RATE = 0.8;
 
 /**
  * The representatives the node can name with their endpoints: itself first,
  * then each representative peer it holds a record of and has seen, however
- * long ago and whether or not it has reached the peer itself.
+ * long ago and whether or not it has reached the peer itself, with how the
+ * peer answers [Keeta TS] index.js:76494-76531.
  */
 async function advertisedRepresentatives(request: APIRequest): Promise<AdvertisedRepresentative[]> {
 	const advertised: AdvertisedRepresentative[] = [];
 	const { ledgerPrivateKey, endpoints } = request.node.config;
 	if (ledgerPrivateKey !== undefined && endpoints?.api !== undefined && endpoints.p2p !== undefined) {
-		advertised.push({ key: ledgerPrivateKey, endpoints: { api: endpoints.api, p2p: endpoints.p2p } });
+		advertised.push({ key: ledgerPrivateKey, endpoints: { api: endpoints.api, p2p: endpoints.p2p }, answering: { kind: 'self' } });
 	}
-	const peers = await request.node.switch.peers({ includeStale: true, includeUnverified: true });
-	for (const peer of peers) {
-		if (peer.kind === lib.Node.Kind.REPRESENTATIVE) {
-			advertised.push({ key: peer.key, endpoints: peer.endpoints });
-		}
+	const peers = (await request.node.switch.peers({ includeStale: true, includeUnverified: true })).filter(function(peer) {
+		return(peer.kind === lib.Node.Kind.REPRESENTATIVE);
+	});
+	const reachability = await request.node.switch.peerReachability(peers);
+	for (const [index, peer] of peers.entries()) {
+		advertised.push({ key: peer.key, endpoints: peer.endpoints, answering: { kind: 'peer', reachability: reachability[index] ?? null } });
 	}
 	return(advertised);
+}
+
+/**
+ * Whether a representative without voting weight is listed: anyone can make
+ * a key and advertise it, so a peer is listed only once the peer monitor
+ * has seen it answer at least REPRESENTATIVES_MIN_SUCCESS_RATE of its probes
+ * and it answered the last time it was tried
+ * (representativesMinSuccessRate in [Keeta TS] lib/node/index.d.ts,
+ * index.js:75655-75657). A client adds such a representative only when the
+ * list holds none with weight [Keeta TS] index.js:61353-61373.
+ */
+function listedWithoutWeight(answering: Answering): boolean {
+	switch (answering.kind) {
+		case 'self':
+			return(true);
+		case 'peer': {
+			const { reachability } = answering;
+			if (reachability === null || reachability.successRate === null) {
+				return(false);
+			}
+			return(reachability.successRate >= REPRESENTATIVES_MIN_SUCCESS_RATE && reachability.answeredLastTime);
+		}
+		default:
+			return(assertNever(answering));
+	}
 }
 
 /**
  * Every representative the node knows of, with its weight and endpoints,
  * each once: itself and the representatives among its peers, current or
  * not, since a client takes this list to find representatives it does not
- * know yet [Keeta TS] index.js:60096-60133.
+ * know yet [Keeta TS] index.js:61351-61396, leaving out a peer without
+ * voting weight that has not answered reliably (listedWithoutWeight).
  * [node-lite] adapted from getAllRepresentatives.
  */
 async function getAllRepresentatives(request: APIRequest): Promise<DeclaredResult<DeclaredLedgerGroup['representatives']['GET']>> {
@@ -86,11 +129,15 @@ async function getAllRepresentatives(request: APIRequest): Promise<DeclaredResul
 	return(readLedger(request, 'representatives', async function(ledger) {
 		const seen = new Set<string>();
 		const representatives: RepresentativeEntry[] = [];
-		for (const { key, endpoints } of advertised) {
+		for (const { key, endpoints, answering } of advertised) {
 			const representative = key.publicKeyString.get();
-			if (!seen.has(representative)) {
-				seen.add(representative);
-				representatives.push({ representative, weight: await ledger.votingPower(key), endpoints });
+			if (seen.has(representative)) {
+				continue;
+			}
+			seen.add(representative);
+			const weight = await ledger.votingPower(key);
+			if (weight > 0n || listedWithoutWeight(answering)) {
+				representatives.push({ representative, weight, endpoints });
 			}
 		}
 		return({ representatives });
@@ -105,7 +152,7 @@ function getHistory(request: APIRequest): Promise<HistoryPage> {
 /**
  * The state of each account, in the order requested; a malformed account is
  * answered with its error in place of its state, and the client matches the
- * states to accounts by "account" [Keeta TS] index.js:59575-59578.
+ * states to accounts by "account" [Keeta TS] index.js:60819-60822.
  * [node-lite] adapted from getAccountStates.
  */
 function getAccountStates(request: APIRequest, list: string): Promise<DeclaredResult<DeclaredLedgerGroup['accounts'][':accounts']['GET']>> {

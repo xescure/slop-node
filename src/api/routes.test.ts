@@ -4,6 +4,7 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { Account } from '@keetanetwork/keetanet-client/lib/account.js';
 import type { Ledger } from '@keetanetwork/keetanet-client/lib/ledger/index.js';
 import type { Node } from '@keetanetwork/keetanet-client/lib/node/index.js';
+import type { P2PPeerReachability } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { Vote } from '@keetanetwork/keetanet-client/lib/vote.js';
 import pg from 'pg';
 import { readCapture } from '../conformance/api/captures.js';
@@ -21,6 +22,12 @@ import { postJSON, request, useLocalNodes } from '../testing/local-node.js';
 import type { HTTPAnswer, LocalNodeOptions, RunningLocalNode } from '../testing/local-node.js';
 
 const lib = KeetaNet.lib;
+
+/** A representative as the peer monitor sees it when it has answered every probe. */
+const RELIABLE: P2PPeerReachability = { source: 'monitor', viewAge: 1000, reachable: true, successRate: 1, failingSince: null, answerTimeMedian: 120, answerTimeP90: 250, addSent: 4, addFailureRate: 0, answeredLastTime: true };
+
+/** A representative this node has not tried, without a view of the peer monitor's. */
+const UNTRIED: P2PPeerReachability = { source: 'local', viewAge: null, reachable: null, successRate: null, failingSince: null, answerTimeMedian: null, answerTimeP90: null, addSent: null, addFailureRate: null, answeredLastTime: false };
 
 const api = new APIDocument();
 
@@ -103,7 +110,7 @@ function blockHashes(body: unknown): readonly string[] {
 
 /**
  * Every page of a history, following nextKey from the first page until an
- * empty page, as the client pages [Keeta TS] index.js:59970-59992.
+ * empty page, as the client pages [Keeta TS] index.js:61214-61236.
  */
 async function allPages(node: RunningLocalNode, path: string, limit: number): Promise<readonly (readonly string[])[]> {
 	const pages: (readonly string[])[] = [];
@@ -338,7 +345,7 @@ describe('requests a representative answers without a failure', function() {
 	test('an empty entity list, as the client sends one, lists the permissions on every entity', async function() {
 		const node = await populated();
 		const user = keyOf(node.user);
-		// The client joins no entities into an empty path segment [Keeta TS] index.js:59591-59600, 60872-60874.
+		// The client joins no entities into an empty path segment [Keeta TS] index.js:60835-60844, 62164-62166.
 		const everyEntity = await request(node, `/node/ledger/account/${user}/acl/`);
 		const withInfo = await request(node, `/node/ledger/account/${user}/acl/additional/`);
 
@@ -361,7 +368,7 @@ describe('requests a representative answers without a failure', function() {
 
 	test('a block is found on either ledger when both are asked, as the client asks for the blocks of an account it recovers', async function() {
 		const node = await populated();
-		// [Keeta TS] index.js:60347-60349
+		// [Keeta TS] index.js:61628-61630
 		function blockAt(hash: string, side: string): Promise<HTTPAnswer> {
 			return(request(node, `/node/ledger/block/${hash}?side=${side}`));
 		}
@@ -386,7 +393,7 @@ describe('requests a representative answers without a failure', function() {
 		expect((await request(node, `${path}?side=side`)).body).toEqual({ block: null });
 	});
 
-	test('the representatives include ones not reached, or not seen lately, each once', async function() {
+	test('the representatives include ones not reached, or not seen lately, each once, but one without voting weight only once it answers reliably', async function() {
 		const node = await populated();
 		const capture: unknown = JSON.parse(readFileSync(PEER_CAPTURE, 'utf8'));
 		const captured = list(field(capture, 'body'), 'peers')[0];
@@ -398,14 +405,23 @@ describe('requests a representative answers without a failure', function() {
 			preferUpdates: text(captured, 'preferUpdates'),
 			signature: text(captured, 'signature')
 		};
-		// A peer that greets the node before the node has reached it is kept here [Keeta TS] index.js:75074-75078.
+		// A peer that greets the node before the node has reached it is kept here, if the switch may use it [Keeta TS] index.js:78426-78433, 77720.
 		await node.node.switch.config.kv.set('potentialPeers', peer.key, peer);
-		// Seen once, long ago; a peer never seen is listed nowhere [Keeta TS] index.js:74104-74108.
+		// Seen once, long ago; a potential peer is listed however long ago it was seen [Keeta TS] index.js:76607-76616, 76676.
 		await node.node.switch.config.kv.set('lastSeenPeers', peer.key, '0');
 
+		const unproven = await request(node, '/node/ledger/representatives');
+		vi.spyOn(node.node.switch, 'peerReachability').mockImplementation(function(peers) {
+			return(Promise.resolve(peers.map(function(): P2PPeerReachability {
+				return(RELIABLE);
+			})));
+		});
 		const answer = await request(node, '/node/ledger/representatives');
 
 		expect((await request(node, '/node/peers')).body).toEqual({ peers: [] });
+		expect(list(unproven.body, 'representatives').map(function(entry): unknown {
+			return(field(entry, 'representative'));
+		})).toEqual([keyOf(node.representative)]);
 		expect(list(answer.body, 'representatives').map(function(entry): unknown {
 			return(field(entry, 'representative'));
 		})).toEqual([keyOf(node.representative), peer.key]);
@@ -454,7 +470,7 @@ describe('requests a representative answers without a failure', function() {
 		const everything = list((await request(node, '/node/bootstrap/votes?start=1970-01-01T00%3A00%3A00.000Z')).body, 'voteStaples');
 		const genesis = base64(node.network.genesis.toBytes());
 		const filter = lib.Utils.Bloom.BloomFilter.create(16, 0.001);
-		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:71056-71058.
+		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:72517-72519.
 		filter.add(node.network.genesis.toBytes());
 		const serialized = lib.Utils.Bloom.serializeBloomFilter(filter);
 
@@ -605,7 +621,7 @@ describe('a request body', function() {
 		const answer = await postJSON(node, '/p2p/message', { message: '{}', greeting, sentBy: 'a newer client' });
 
 		expect(answer.status).toBe(200);
-		expect(answer.body).toEqual({ success: false });
+		expect(answer.body).toEqual({ success: false, key: node.node.config.ledgerPrivateKey?.publicKeyString.get() });
 	});
 });
 
@@ -859,7 +875,7 @@ function signatureBytes(base64Text: string): ArrayBuffer {
 }
 
 describe('the node itself', function() {
-	test('its peers are written as a representative writes them: a representative with its signature or certificate, a participant by its kind', async function() {
+	test('its peers are written as a representative writes them: a representative with its signature or certificate and how it answers, a participant by its kind', async function() {
 		const node = await nodes.start();
 		const signed = capturedPeer(0);
 		const certified = capturedPeer(1);
@@ -868,12 +884,15 @@ describe('the node itself', function() {
 			{ kind: lib.Node.Kind.REPRESENTATIVE, key: certified.key, endpoints: certified.endpoints, preferUpdates: 'http', certificate: null },
 			{ kind: lib.Node.Kind.PARTICIPANT, id: 'inbound' }
 		]);
+		vi.spyOn(node.node.switch, 'peerReachability').mockResolvedValue([RELIABLE, UNTRIED, null]);
 
 		const answer = await request(node, '/node/peers');
 
+		const signedRecord = { kind: lib.Node.Kind.REPRESENTATIVE, key: keyOf(signed.key), endpoints: signed.endpoints, preferUpdates: 'http', signature: signed.signature };
+		expect(signed.written).toEqual(signedRecord);
 		expect(answer.body).toEqual({ peers: [
-			signed.written,
-			{ kind: lib.Node.Kind.REPRESENTATIVE, key: keyOf(certified.key), endpoints: certified.endpoints, preferUpdates: 'http', certificate: null },
+			{ ...signedRecord, reachability: RELIABLE },
+			{ kind: lib.Node.Kind.REPRESENTATIVE, key: keyOf(certified.key), endpoints: certified.endpoints, preferUpdates: 'http', certificate: null, reachability: UNTRIED },
 			{ kind: lib.Node.Kind.PARTICIPANT }
 		] });
 		expectDocumented('GET', '/node/peers', answer);
@@ -897,6 +916,12 @@ describe('the node itself', function() {
 			{ kind: lib.Node.Kind.REPRESENTATIVE, key: listed.key, endpoints: again.endpoints, preferUpdates: 'http', signature: signatureBytes(again.signature) },
 			{ kind: lib.Node.Kind.REPRESENTATIVE, key: requireAt(node.network.representatives, 0), endpoints: again.endpoints, preferUpdates: 'http', certificate: null }
 		]);
+		// Answering reliably, so that the peers without voting weight are listed too.
+		vi.spyOn(node.node.switch, 'peerReachability').mockImplementation(function(peers) {
+			return(Promise.resolve(peers.map(function(): P2PPeerReachability {
+				return(RELIABLE);
+			})));
+		});
 
 		const answer = await request(node, '/node/ledger/representatives');
 

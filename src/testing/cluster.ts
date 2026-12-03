@@ -27,7 +27,7 @@ const lib = KeetaNet.lib;
 const LOOPBACK = '127.0.0.1';
 
 /*
- * Network 0 has no alias of its own [Keeta TS] index.js:62436-62464; the
+ * Network 0 has no alias of its own [Keeta TS] index.js:63888-63916; the
  * node's configuration names it "test", and the client reads that alias only
  * for the publish aid, which stays off.
  */
@@ -36,7 +36,7 @@ const NETWORK_ALIAS = 'test';
 
 /*
  * The network UserClient.initializeNetwork creates lets anyone create storage
- * accounts only [Keeta TS] index.js:81123; a development network lets anyone
+ * accounts only [Keeta TS] index.js:85007; a development network lets anyone
  * create tokens as well.
  */
 const NETWORK_DEFAULT_PERMISSION = ['ACCESS', 'STORAGE_CREATE', 'TOKEN_ADMIN_CREATE'] as const;
@@ -344,7 +344,7 @@ export class ClusterMember {
 	#observe(node: LocalNode, storage: OpenedStorage): Set<() => void> {
 		const adds = this.#adds;
 		const receive = node.switch.recvMessageFromPeer.bind(node.switch);
-		node.switch.recvMessageFromPeer = function(from: P2PConnection, buffer: Buffer | ArrayBuffer): Promise<boolean> {
+		node.switch.recvMessageFromPeer = function(from: P2PConnection, buffer: Buffer | ArrayBuffer): ReturnType<typeof receive> {
 			const message = messageOf(buffer);
 			if (message?.type === 'add') {
 				adds.push(message.id);
@@ -565,6 +565,8 @@ export class Cluster {
 			KEETANET_INITIAL_TRUSTED_ACCOUNT: trustedRoot.publicKeyString.get(),
 			KEETANET_LOCAL_NODE_LISTEN_IP: LOOPBACK,
 			KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdatesOf(this.#options),
+			// The members listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+			KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true',
 			...extra
 		};
 		let given: VoteStaple | undefined;
@@ -598,7 +600,7 @@ export class Cluster {
 	/*
 	 * Each node was given the earlier nodes when it started. The switch keeps a
 	 * peer it was dialed by as unverified, and knows only the peers it dialed
-	 * itself [Keeta TS] index.js:75059-75111, 75153-75156, so each earlier node
+	 * itself [Keeta TS] index.js:78394-78466, 77810-77813, so each earlier node
 	 * dials the later ones too, in the form the setting takes and as the node
 	 * dials the peers it was configured with.
 	 */
@@ -631,7 +633,7 @@ export class Cluster {
 
 	/*
 	 * The client caches each representative's weight and asks only those with
-	 * some for votes [Keeta TS] index.js:60645-60674, so every step takes a new
+	 * some for votes [Keeta TS] index.js:61926-61955, so every step takes a new
 	 * client once the network holds the step before.
 	 */
 	async #delegate(): Promise<void> {

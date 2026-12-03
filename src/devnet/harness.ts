@@ -23,7 +23,7 @@ const lib = KeetaNet.lib;
 const LOOPBACK = '127.0.0.1';
 
 /*
- * Network 0 has no alias of its own [Keeta TS] index.js:62436-62464; the
+ * Network 0 has no alias of its own [Keeta TS] index.js:63888-63916; the
  * client takes one, and reads it only for the publish aid, which stays off.
  */
 const NETWORK = 0n;
@@ -332,6 +332,8 @@ export class DevnetNode {
 			KEETANET_LOCAL_NODE_LISTEN_IP: LOOPBACK,
 			KEETANET_LOCAL_NODE_ENDPOINT_API: this.apiURL,
 			KEETANET_LOCAL_NODE_ENDPOINT_P2P: this.p2pURL,
+			// The nodes listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
+			KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true',
 			...feeEnvironmentOf(this.index),
 			...this.#peers,
 			...clockEnvironment(this.#clock)

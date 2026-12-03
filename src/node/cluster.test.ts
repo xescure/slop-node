@@ -6,7 +6,7 @@ import type { VoteStaple } from '@keetanetwork/keetanet-client/lib/vote.js';
 import { firstDifference } from '../conformance/mainnet/dump.js';
 import { publishedStaple, SPENDER, SPENDING, useClusters } from '../testing/cluster.js';
 import type { Cluster, ClusterMember, JoinerMode, PreferUpdates, RepresentativeFee } from '../testing/cluster.js';
-import { watchOpenHandles } from '../testing/open-handles.js';
+import { outlastBroadcastGrace, watchOpenHandles } from '../testing/open-handles.js';
 import { RECEIVER, STORAGES_UNDER_TEST } from '../testing/sdk.js';
 import type { StorageUnderTest } from '../testing/sdk.js';
 
@@ -105,7 +105,7 @@ type Listener = {
 	readonly close: () => void;
 };
 
-/** The switch sends its messages as text frames [Keeta TS] index.js:73915. */
+/** The switch sends its messages as text frames [Keeta TS] index.js:76193. */
 function addOf(data: unknown): string | undefined {
 	if (typeof data !== 'string') {
 		return(undefined);
@@ -119,9 +119,9 @@ function addOf(data: unknown): string | undefined {
 
 /**
  * A participant connected to the member's /p2p WebSocket, greeting it with a
- * filter on the account [Keeta TS] index.js:75059-75093, once the switch has
+ * filter on the account [Keeta TS] index.js:78444-78449, once the switch has
  * registered the connection, which it does once it has handled the greeting
- * [Keeta TS] index.js:73830-73854, 74204-74242.
+ * [Keeta TS] index.js:76103-76133, 76806-76850.
  */
 async function listen(member: ClusterMember, filter: Account): Promise<Listener> {
 	const node = member.node;
@@ -177,7 +177,7 @@ async function listen(member: ClusterMember, filter: Account): Promise<Listener>
 	});
 }
 
-/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:74602-74607. */
+/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:77059-77064. */
 function filteredOnce(member: ClusterMember): Promise<void> {
 	const stats = member.node.stats;
 	const increment = stats.incr.bind(stats);
@@ -252,8 +252,8 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		await third.takeOffline();
 		/*
 		 * The client tries a representative it cannot reach 33 times, waiting
-		 * up to half a second between tries [Keeta TS] index.js:60477-60479,
-		 * 60617-60625, so while one is offline the client knows the reachable
+		 * up to half a second between tries [Keeta TS] index.js:61758-61760,
+		 * 61898-61906, so while one is offline the client knows the reachable
 		 * ones, as a wallet would after failing to reach it.
 		 */
 		const reachable = [first, second];
@@ -272,9 +272,14 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		}
 		const healed = await spend(cluster, RECEIVER, 40n);
 
+		/*
+		 * Its peers back off from a representative they failed to reach, for up
+		 * to a minute once they had reached it [Keeta TS] index.js:75490,
+		 * 78491-78507, and their broadcasts skip it meanwhile
+		 * [Keeta TS] index.js:77334-77343, 77357, so whether they pass it a staple
+		 * this soon is not asserted; it votes for the staple all the same.
+		 */
 		expect(issuersOf(healed)).toEqual(keysOf(cluster.representatives));
-		// Back where its peers know it, it takes new staples from them again.
-		expect(third.deliveredStaples).toContain(healed.blocksHash.toString());
 		const dump = await convergedDump(cluster.representatives);
 		expect(dump).toContain(balanceLine(RECEIVER, 100n));
 	}, CLUSTER_TEST_TIMEOUT_MILLISECONDS);
@@ -341,6 +346,7 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		await spend(cluster, RECEIVER, 10n);
 
 		await cluster.stop();
+		await outlastBroadcastGrace();
 
 		expect(await handles.open()).toEqual([]);
 	}, CLUSTER_TEST_TIMEOUT_MILLISECONDS);

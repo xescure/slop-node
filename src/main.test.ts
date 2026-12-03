@@ -25,6 +25,12 @@ const NODE: Environment = {
 	KEETANET_LOCAL_NODE_LISTEN_PORT: '0'
 };
 
+/** Peers of a test listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted. */
+const PEERING: Environment = { KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' };
+
+/** What the switch logs as it starts with its address policy lifted [Keeta TS] index.js:76390. */
+const POLICY_LIFTED_LINE = 'ERROR P2P: p2p.allowPrivatePeerEndpoints is enabled: peers on any scheme, port and address will be contacted\n';
+
 const GENESIS: Environment = {
 	KEETANET_GENESIS_TRUSTED_SEED: TEST_NETWORK_SEEDS.trustedRoot,
 	KEETANET_GENESIS_SUPPLY: '1000000'
@@ -103,17 +109,17 @@ describe('slop-node run with peers', function() {
 	}
 
 	test.each(STORAGES_UNDER_TEST)('peers two nodes configured by their environment alone, on %s, so that a staple published to one applies on the other', async function(storage) {
-		const first = startCLI(['run'], { ...NODE, ...await storageEnvironment(storage) });
+		const first = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment(storage) });
 		const [, firstAPI = ''] = await first.printed(API_LINE);
 		const [, firstPeer = ''] = await first.printed(PEER_LINE);
 		const firstKey = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 0).publicKeyString.get();
 		expect(firstPeer.startsWith(`${firstKey}@${firstAPI}|`)).toBe(true);
 
 		const secondRepresentative = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1);
-		const second = startCLI(['run'], { ...NODE, ...await storageEnvironment(storage), ...SWITCH_LOG, KEETANET_LOCAL_NODE_SEED_INDEX: '1', KEETANET_LOCAL_NODE_MANUAL_PEERS: firstPeer });
+		const second = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment(storage), ...SWITCH_LOG, KEETANET_LOCAL_NODE_SEED_INDEX: '1', KEETANET_LOCAL_NODE_MANUAL_PEERS: firstPeer });
 		const [, secondAPI = ''] = await second.printed(API_LINE);
 		expect(second.stdout()).toContain('manual peers: 1\n');
-		// The switch records the peer it dialed once the peer has greeted it [Keeta TS] index.js:75153-75156.
+		// The switch records the peer it dialed once the peer has greeted it with the key it dialed [Keeta TS] index.js:78420-78425, 77810-77815.
 		await second.printed(new RegExp(`Added knownPeer: ${firstKey}$`, 'm'));
 
 		const holder = nodes.userClient(endpointOf(firstAPI, lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 0)), TRUSTED_SIGNER);
@@ -121,7 +127,7 @@ describe('slop-node run with peers', function() {
 		expect(initialized.publish).toBe(true);
 		/*
 		 * A node weighs a staple's votes before it would defer it
-		 * [Keeta TS] index.js:70765-70770, and the weight that votes for the
+		 * [Keeta TS] index.js:72221-72226, and the weight that votes for the
 		 * send is the weight genesis delegates. A node still adding genesis
 		 * refuses the send, which then reaches it only by its next bootstrap,
 		 * a minute later, so the send waits until genesis is added there.
@@ -131,7 +137,7 @@ describe('slop-node run with peers', function() {
 		if (sent.from !== 'direct') {
 			throw(new Error('the client published through a publish aid'));
 		}
-		// A node passes a staple on to its own peers once it has added it [Keeta TS] index.js:72900-72926, 72951-72954, 74520-74521.
+		// A node passes a staple on to its own peers once it has added it [Keeta TS] index.js:74528-74554, 74579-74582, 76977-76978.
 		await second.printed(new RegExp(`\\[${sent.voteStaple.blocksHash.toString()}\\] Sending message add`));
 		const observer = nodes.userClient(endpointOf(secondAPI, secondRepresentative), null);
 		expect(await observer.client.getBalance(RECEIVER, holder.baseToken)).toBe(100n);
@@ -143,9 +149,9 @@ describe('slop-node run with peers', function() {
 	});
 
 	/*
-	 * The switch keeps its peers in its store [Keeta TS] index.js:74137-74144, 74962,
+	 * The switch keeps its peers in its store [Keeta TS] index.js:76703-76710, 77980,
 	 * and dials and broadcasts to them whatever the environment names
-	 * [Keeta TS] index.js:74030-74131, 74761-74817.
+	 * [Keeta TS] index.js:76583-76685, 77297-77478.
 	 */
 	test('refuses to vote on dev with the peers it remembers from following it, until they are cleared', async function() {
 		const port = await closedPort();
@@ -154,6 +160,7 @@ describe('slop-node run with peers', function() {
 
 		const following = startCLI(['run'], {
 			...dev,
+			...PEERING,
 			KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'read-only',
 			KEETANET_LOCAL_NODE_MANUAL_PEERS: `${peerKey}@http://127.0.0.1:${String(port)}/api|ws://127.0.0.1:${String(port)}/p2p`,
 			// Its own, so that it catches up from none of the dev network's representatives.
@@ -170,7 +177,7 @@ describe('slop-node run with peers', function() {
 
 		const clearing = startCLI(['clear-peers'], dev);
 		expect(await clearing.exited).toEqual({ code: 0, signal: null });
-		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\n');
+		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\ncleared droppedPeers: 0\n');
 
 		const cleared = startCLI(['run'], dev);
 		await cleared.printed(API_LINE);
@@ -185,15 +192,15 @@ describe('slop-node run with peers', function() {
 		expect(cli.stderr()).toBe('slop-node: clear-peers needs KEETANET_LOCAL_NODE_POSTGRES_URL: a node in memory forgets its peers when it stops\n');
 	});
 
-	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:73656-73667, 72864-72867. */
+	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:75892-75903, 74432-74435. */
 	test('stops cleanly on SIGTERM while a peer it dialed has not greeted it', async function() {
 		const peer = await startSilentPeer(lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1));
-		const cli = startCLI(['run'], { ...NODE, ...await storageEnvironment('postgres'), KEETANET_LOCAL_NODE_MANUAL_PEERS: peer.setting });
+		const cli = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment('postgres'), KEETANET_LOCAL_NODE_MANUAL_PEERS: peer.setting });
 		await cli.printed(PEER_LINE);
 		await peer.greeted;
 		cli.signal('SIGTERM');
 		expect(await cli.exited).toEqual({ code: 0, signal: null });
-		expect(cli.stderr()).toBe('');
+		expect(cli.stderr()).toBe(POLICY_LIFTED_LINE);
 	});
 
 	test('refuses peers named automatically on the local network, which the client knows no representatives of', async function() {
@@ -387,7 +394,7 @@ function rejectingAt(moment: ServerMoment): Environment {
 }
 
 describe('slop-node and failures nothing handles', function() {
-	/* The switch checks in with a manual peer as the node runs, writing to the store without waiting for the write [Keeta TS] index.js:74133-74169. */
+	/* The switch checks in with a manual peer as the node runs, writing to the store without waiting for the write [Keeta TS] index.js:76702-76732. */
 	test('logs one in background work under an error ID while it serves, and carries on serving', async function() {
 		const url = await createTestDatabaseURL();
 		const pool = new pg.Pool({ connectionString: url });
@@ -396,7 +403,7 @@ describe('slop-node and failures nothing handles', function() {
 		});
 		await pool.query(`CREATE FUNCTION refuse_check_ins() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'check-ins are refused'; END $$`);
 		await pool.query('CREATE TRIGGER refuse_check_ins BEFORE INSERT OR UPDATE ON kv_entries FOR EACH ROW WHEN (NEW.arena = \'manualPeerCheckIn\') EXECUTE FUNCTION refuse_check_ins()');
-		const cli = startCLI(['run'], { ...NODE, KEETANET_LOCAL_NODE_POSTGRES_URL: url, KEETANET_LOCAL_NODE_MANUAL_PEERS: await unreachablePeer() });
+		const cli = startCLI(['run'], { ...NODE, ...PEERING, KEETANET_LOCAL_NODE_POSTGRES_URL: url, KEETANET_LOCAL_NODE_MANUAL_PEERS: await unreachablePeer() });
 		const [, api] = await cli.printed(API_LINE);
 
 		const [line, errorID] = await cli.printed(/^\[([0-9a-f-]{36})\] ERROR node: Background work failed, and the node carries on \(error ID: \1\):.*$/m, 'stderr');

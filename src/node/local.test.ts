@@ -122,7 +122,9 @@ describe('the node group', function() {
 		await running.node.switch.config.kv.set('lastSeenPeers', peer.key, String(Date.now()));
 		const answer = await request(running, '/node/peers');
 		expectDocumented('/node/peers', answer);
-		expect(answer.body).toEqual({ peers: [peer] });
+		// Neither dialed by this node nor probed by a peer monitor yet.
+		const untried = { source: 'local', viewAge: null, reachable: null, successRate: null, failingSince: null, answerTimeMedian: null, answerTimeP90: null, addSent: null, addFailureRate: null, answeredLastTime: false };
+		expect(answer.body).toEqual({ peers: [{ ...peer, reachability: untried }] });
 	});
 
 	test('a node with no peers lists none, and not itself', async function() {
@@ -177,7 +179,8 @@ describe('a request body that is no JSON', function() {
 		'hunter2 is no JSON',
 		'"hunter2"x'
 	])('is logged by its length and the parse error, never by its text (%j)', async function(body) {
-		const running = await nodes.start();
+		// With the address policy in place, as the switch logs an error when it is lifted.
+		const running = await nodes.start({ p2p: { allowPrivatePeerEndpoints: false } });
 		const answer = await request(running, '/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 		expect(answer.status).toBe(500);
 		expect(answer.text).not.toContain('hunter2');

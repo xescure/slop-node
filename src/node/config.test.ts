@@ -203,7 +203,7 @@ describe('KEETANET_LOCAL_NODE_LOG_LEVEL and KEETANET_LOCAL_NODE_LOG_FILTER', fun
 		expect(problemOf({ KEETANET_LOCAL_NODE_LOG_LEVEL: 'verbose' })).toMatchObject({ kind: 'invalid', variable: 'KEETANET_LOCAL_NODE_LOG_LEVEL', value: 'verbose' });
 	});
 
-	/* [Keeta TS] index.js:72283-72285 matches the filter regardless of case. */
+	/* [Keeta TS] index.js:73749-73751 matches the filter regardless of case. */
 	test('reads the filter as a pattern that ignores case', function() {
 		const { filter } = parse({ KEETANET_LOCAL_NODE_LOG_FILTER: 'ledger|api' }).log;
 		expect(filter?.source).toBe('ledger|api');
@@ -280,7 +280,7 @@ describe('KEETANET_LOCAL_NODE_NETWORK', function() {
 		}
 	});
 
-	/* The client refuses to validate a block of any other network ID [Keeta TS] index.js:62436-62464. */
+	/* The client refuses to validate a block of any other network ID [Keeta TS] index.js:63888-63916. */
 	test.each(['12345', '0x1', 'mainnet', 'Main', '-1', '1.5', '00x1', '0x1g', ''])('refuses %j', function(network) {
 		expect(function() {
 			return(parse({ KEETANET_LOCAL_NODE_NETWORK: network }));
@@ -393,7 +393,7 @@ describe('the safety rule', function() {
 		expect(messageOf({ KEETANET_LOCAL_NODE_NETWORK: 'staging', KEETANET_LOCAL_NODE_MANUAL_PEERS: PEER })).toBe('this node votes on the staging network only without peers: set KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to read-only, bootstrap-only or no-voting (it is read-write), or leave KEETANET_LOCAL_NODE_MANUAL_PEERS unset');
 	});
 
-	/* A network alias names upstream's own representatives [Keeta TS] index.js:62468-62565; none of them becomes a peer unless listed. */
+	/* A network alias names upstream's own representatives [Keeta TS] index.js:63920-64017; none of them becomes a peer unless listed. */
 	test.each(['local', ...NetworkConfig.networksArray])('derives no peer from the %s network', function(network) {
 		const config = parse({ KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'read-only' });
 		expect(config.manualPeers).toEqual([]);
@@ -849,12 +849,12 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${FEE_SEED}@${PEER_API}|${PEER_P2P}` })).toEqual({ kind: 'private-key-given', variable: 'KEETANET_LOCAL_NODE_MANUAL_PEERS' });
 	});
 
-	/* The switch keys its peers by account [Keeta TS] index.js:73599-73603, so a second entry would replace the first. */
+	/* The switch keys its peers by account [Keeta TS] index.js:75835-75839, so a second entry would replace the first. */
 	test('refuses a peer named twice', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER},${PEER_KEY}@https://elsewhere.example/api|wss://elsewhere.example/p2p` })).toEqual({ kind: 'duplicate-peer', key: PEER_KEY });
 	});
 
-	/* The switch drops a greeting from itself [Keeta TS] index.js:75067-75072. */
+	/* The switch drops a greeting from itself [Keeta TS] index.js:78413-78419. */
 	test('refuses the node itself as its peer', function() {
 		const own = lib.Account.fromSeed(SEED, 0).publicKeyString.get();
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${own}@${PEER_API}|${PEER_P2P}` })).toEqual({ kind: 'peer-is-self', key: own });
@@ -1064,6 +1064,32 @@ describe('KEETANET_LOCAL_NODE_ENABLE_TOKEN_ADMIN_MODIFY_BALANCE', function() {
 	});
 });
 
+describe('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', function() {
+	test.each([['true', true], ['false', false]] as const)('reads %j', function(value, expected) {
+		expect(parse({ KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: value }).allowPrivatePeerEndpoints).toBe(expected);
+	});
+
+	test('is off unless set', function() {
+		expect(parse({}).allowPrivatePeerEndpoints).toBe(false);
+	});
+
+	test.each(['1', 'yes', 'TRUE'])('refuses %j', function(value) {
+		expect(problemOf({ KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: value })).toMatchObject({ kind: 'invalid', variable: 'KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', value });
+	});
+
+	test('is refused on the main network, as the switch refuses it there, and left off there unless set', function() {
+		const onMain = { KEETANET_LOCAL_NODE_NETWORK: 'main', KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting' };
+		expect(problemOf({ ...onMain, KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' })).toEqual({ kind: 'private-peer-endpoints-on-main-network' });
+		expect(parse({ ...onMain, KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'false' }).allowPrivatePeerEndpoints).toBe(false);
+	});
+
+	test.each(['test', 'dev', 'local'])('reaches the switch on %s', function(network) {
+		const config = parse({ KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting', KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' });
+		const node = localNodeConfig(config, { storageDriver: new MemoryLedgerStorage(), kv: null, log: new lib.Log() });
+		expect(node.p2p?.allowPrivatePeerEndpoints).toBe(true);
+	});
+});
+
 describe('KEETANET_LOCAL_NODE_BACKFILL_PROJECTION', function() {
 	test.each([['on', true], ['off', false]] as const)('reads %j', function(value, expected) {
 		expect(parse({ KEETANET_LOCAL_NODE_POSTGRES_URL: POSTGRES_URL, KEETANET_LOCAL_NODE_BACKFILL_PROJECTION: value }).backfillProjection).toBe(expected);
@@ -1186,6 +1212,10 @@ const DESCRIBED_PROBLEMS: { readonly [Kind in ConfigProblem['kind']]: { readonly
 		problem: { kind: 'voting-on-main-network', ledgerWriteMode: 'read-write' },
 		message: 'this node may not vote on Keeta\'s main network: set KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to read-only, bootstrap-only or no-voting (it is read-write)'
 	},
+	'private-peer-endpoints-on-main-network': {
+		problem: { kind: 'private-peer-endpoints-on-main-network' },
+		message: 'KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS lets peers name any address, port and scheme, which the switch refuses on Keeta\'s main network: leave it unset there'
+	},
 	'votes-in-memory': {
 		problem: { kind: 'votes-in-memory', network: 'test', ledgerWriteMode: 'read-write' },
 		message: 'a node voting on the test network needs KEETANET_LOCAL_NODE_POSTGRES_URL: in memory it forgets its votes and their serials each time it stops, and would vote against them: set KEETANET_LOCAL_NODE_POSTGRES_URL, or KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE to read-only, bootstrap-only or no-voting (it is read-write)'
@@ -1288,7 +1318,7 @@ describe('the node configuration', function() {
 		expect(node.ledger.operations).toEqual({ enableTokenAdminModifyBalance: true });
 		expect(node.ledger.computeFeeFromBlocks).toBeTypeOf('function');
 		expect(node.stats.kv).toBe(kv);
-		expect(node.p2p).toEqual({ kv, useHTTPRepublish: false });
+		expect(node.p2p).toEqual({ kv, useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
 		expect(node.p2p?.kv).toBe(kv);
 		expect(node.log).toBe(log);
 		expect(node.nodeOptions).toEqual({ listenIP: '127.0.0.1', listenPort: 7000 });
@@ -1315,7 +1345,7 @@ describe('the node configuration', function() {
 		});
 		const node = localNodeConfig(config, { storageDriver: new MemoryLedgerStorage(), kv: null, log: new lib.Log() });
 		expect(node.endpoints).toEqual({ api: 'https://rep.example/api', p2p: 'wss://rep.example/p2p' });
-		expect(node.p2p).toEqual({ useHTTPRepublish: true });
+		expect(node.p2p).toEqual({ useHTTPRepublish: true, allowPrivatePeerEndpoints: false });
 		expect(node.manualPeers?.map(function(peer): string | undefined {
 			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
 				return(undefined);
@@ -1344,7 +1374,7 @@ describe('the node configuration', function() {
 		expect(node.networkAlias).toBe('test');
 		expect('endpoints' in node).toBe(false);
 		expect(node.stats.kv).toBeNull();
-		// Without a store of its own the switch keeps its peers in memory [Keeta TS] index.js:74021-74026.
-		expect(node.p2p).toEqual({ useHTTPRepublish: false });
+		// Without a store of its own the switch keeps its peers in memory [Keeta TS] index.js:76377-76382.
+		expect(node.p2p).toEqual({ useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
 	});
 });

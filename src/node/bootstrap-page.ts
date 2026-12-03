@@ -9,13 +9,13 @@ import { NODE_VERSION } from '../version.js';
 
 const lib = KeetaNet.lib;
 
-/** The route a representative serves its staples on, below its API endpoint [Keeta TS] index.js:60171. */
+/** The route a representative serves its staples on, below its API endpoint [Keeta TS] index.js:61434. */
 const BOOTSTRAP_ROUTE = '/node/bootstrap/votes';
 
-/** Where a representative answers the votes it holds on a block [Keeta TS] index.js:60815. */
+/** Where a representative answers the votes it holds on a block [Keeta TS] index.js:62096. */
 const VOTES_ROUTE = '/vote';
 
-/** Where a representative answers a block it holds [Keeta TS] index.js:59785. */
+/** Where a representative answers a block it holds [Keeta TS] index.js:61029. */
 const BLOCK_ROUTE = '/node/ledger/block';
 
 const SUCCESS_STATUS = 200;
@@ -40,9 +40,9 @@ function maxPageBytes(limit: number): number {
 	return(MAX_PAGE_BYTES);
 }
 
-/** What one page of a peer's staples asks for [Keeta TS] index.js:60162-60170. */
+/** What one page of a peer's staples asks for [Keeta TS] index.js:61425-61433. */
 export type PageRequest = {
-	/** The peer's API endpoint, as the client prefixes each route with it [Keeta TS] index.js:60491-60492. */
+	/** The peer's API endpoint, as the client prefixes each route with it [Keeta TS] index.js:61772-61773. */
 	readonly endpoint: string;
 	readonly start: Date;
 	readonly limit: number;
@@ -96,7 +96,7 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	return(typeof value === 'object' && value !== null && !Array.isArray(value));
 }
 
-/** The path below a peer's API endpoint the client requests a page at [Keeta TS] index.js:60491-60520. */
+/** The path below a peer's API endpoint the client requests a page at [Keeta TS] index.js:61772-61801. */
 export function pagePath(request: Omit<PageRequest, 'endpoint'>): string {
 	const query = new URLSearchParams({ start: request.start.toISOString(), limit: String(request.limit) });
 	if (request.bloomFilter !== undefined) {
@@ -123,7 +123,7 @@ function parseJSON(endpoint: string, body: string): unknown {
 /** The most of a peer's error message the node repeats in its log. */
 const MAX_MESSAGE_LENGTH = 200;
 
-/** A representative's error names what went wrong in its message [Keeta TS] index.js:60537-60541. */
+/** A representative's error names what went wrong in its message [Keeta TS] index.js:61818-61822. */
 function errorMessageOf(body: string): string | undefined {
 	try {
 		const parsed: unknown = JSON.parse(body);
@@ -168,8 +168,8 @@ function statusErrorOf(endpoint: string, answer: Answer): PageError {
 
 /**
  * A staple's bytes in base64: a representative writes each staple as JSON
- * with its bytes beside it [Keeta TS] index.js:82604-82608, which the
- * node reads, as the client does [Keeta TS] index.js:60175-60178, so that
+ * with its bytes beside it [Keeta TS] index.js:86827-86831, which the
+ * node reads, as the client does [Keeta TS] index.js:61438-61441, so that
  * it holds exactly the staple the peer sent; a bare base64 string is read
  * alike.
  */
@@ -183,7 +183,7 @@ function stapleBytesOf(written: unknown): string | undefined {
 	return(undefined);
 }
 
-/** The staples of an answer, read as the client reads them [Keeta TS] index.js:60171-60178. */
+/** The staples of an answer, read as the client reads them [Keeta TS] index.js:61434-61441. */
 function staplesOf(endpoint: string, answer: Answer): VoteStaple[] {
 	if (answer.status !== SUCCESS_STATUS) {
 		throw(statusErrorOf(endpoint, answer));
@@ -212,7 +212,7 @@ export function staplesOfPage(endpoint: string, parsed: unknown): VoteStaple[] {
 /** Sends one request to a peer when the peer's pacing lets it. */
 export type Pace = <Result>(request: () => Promise<Result>) => Promise<Result>;
 
-/** The votes a representative answers it holds on a block, none when it holds none [Keeta TS] index.js:60815-60847. */
+/** The votes a representative answers it holds on a block, none when it holds none [Keeta TS] index.js:62096-62128. */
 function votesOf(endpoint: string, parsed: unknown): Vote[] {
 	if (!isRecord(parsed) || !('votes' in parsed)) {
 		throw(new PageError(endpoint, { kind: 'malformed', detail: 'it holds no votes' }));
@@ -237,7 +237,7 @@ function votesOf(endpoint: string, parsed: unknown): Vote[] {
 	}));
 }
 
-/** The block a representative answers it holds, nothing when it holds none [Keeta TS] index.js:59781-59798. */
+/** The block a representative answers it holds, nothing when it holds none [Keeta TS] index.js:61025-61042. */
 function blockOf(endpoint: string, parsed: unknown): Block | undefined {
 	if (!isRecord(parsed) || !('block' in parsed)) {
 		throw(new PageError(endpoint, { kind: 'malformed', detail: 'it holds no block' }));
@@ -294,7 +294,7 @@ export class PageFetcher {
 	 * The staple on the main ledger that holds the block, as the peer holds
 	 * it, or nothing when the peer holds no such staple: its votes on the
 	 * block, then each block they cover, as the client builds a staple
-	 * [Keeta TS] index.js:59805-59845, 60802-60847, 59781-59798, each request
+	 * [Keeta TS] index.js:61049-61089, 62083-62128, 61025-61042, each request
 	 * sent as the pacing lets it. A PageError
 	 * as for a page: a timeout once that many milliseconds have passed for a
 	 * request, or a stop once the signal is aborted.

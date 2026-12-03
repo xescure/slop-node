@@ -51,7 +51,7 @@ function gate(): { readonly opened: Promise<void>; readonly open: () => void } {
  * Ledger fixes an attempt's moment before it asks the driver for the
  * transaction, so a held attempt keeps a moment from before the wait, like
  * one queued behind a lock or waiting for a connection.
- * [Keeta TS] index.js:71792-71795
+ * [Keeta TS] index.js:73253-73256
  */
 class HeldAdmissions {
 	readonly #count: number;

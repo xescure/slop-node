@@ -8,7 +8,7 @@ import { HOUR, send } from './support.js';
 /*
  * Which kind of vote a request asks for, and the checks on the votes and
  * quote that come with it.
- * [Keeta TS] index.js:70406-70620
+ * [Keeta TS] index.js:71862-72076
  */
 
 // Every representative weighs exactly a quarter of the total.

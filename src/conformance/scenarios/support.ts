@@ -13,19 +13,19 @@ export const MINUTE: number = 60 * 1000;
 
 export const HOUR: number = 60 * MINUTE;
 
-/** How far a block's date may lie from the clock for a temporary vote, either way. [Keeta TS] index.js:71593 */
+/** How far a block's date may lie from the clock for a temporary vote, either way. [Keeta TS] index.js:73054 */
 export const BLOCK_WINDOW: number = 5 * MINUTE;
 
-/** How long a temporary vote is valid from the moment it is issued. [Keeta TS] index.js:71606 */
+/** How long a temporary vote is valid from the moment it is issued. [Keeta TS] index.js:73067 */
 export const TEMPORARY_VALIDITY: number = 5 * MINUTE;
 
-/** How far a vote's validity may be off the clock when its bytes are parsed. [Keeta TS] index.js:82169 */
+/** How far a vote's validity may be off the clock when its bytes are parsed. [Keeta TS] index.js:86373 */
 export const VOTE_SLOP: number = MINUTE;
 
-/** The largest supply a token may have. [Keeta TS] index.js:62414 */
+/** The largest supply a token may have. [Keeta TS] index.js:63866 */
 export const MAXIMUM_SUPPLY: bigint = (10n ** 200n) - 1n;
 
-/** Blocks dated from this moment on may not carry a negative amount. [Keeta TS] index.js:62429 */
+/** Blocks dated from this moment on may not carry a negative amount. [Keeta TS] index.js:63881 */
 export const NEGATIVE_AMOUNTS_REFUSED_FROM: Date = new Date(Date.UTC(2025, 10, 21));
 
 /**
@@ -120,7 +120,7 @@ export type TokenOptions = {
 /*
  * The owner creates the token, and the token's opening block names it, sets
  * its default permission and mints the supply into its own balance.
- * [Keeta TS] index.js:66525-66527
+ * [Keeta TS] index.js:67977-67979
  */
 export async function issueToken(recorder: CaseRecorder, chains: ChainCursor, owner: Account, options: TokenOptions): Promise<IssuedToken> {
 	const { network } = recorder.network;

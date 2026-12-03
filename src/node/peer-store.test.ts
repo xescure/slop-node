@@ -98,7 +98,7 @@ describe('forgetting peers', function() {
 
 		const removed = await forgetPeers(kv);
 
-		expect(removed).toEqual({ knownPeers: 2, potentialPeers: 1, lastSeenPeers: 1, connectedPeers: 1, manualPeerCheckIn: 1, messageFilters: 1 });
+		expect(removed).toEqual({ knownPeers: 2, potentialPeers: 1, lastSeenPeers: 1, connectedPeers: 1, manualPeerCheckIn: 1, messageFilters: 1, droppedPeers: 1 });
 		expect(await rememberedPeerArenas(kv)).toEqual([]);
 		expect(await kv.get('p2p', 'incomingMessages')).toBe(3);
 	});

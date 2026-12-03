@@ -110,7 +110,7 @@ export const CANARIES: readonly Canary[] = [
 		name: 'smuggled-inner-greeting',
 		fix: commit('09a388e'),
 		reverts: 'a greeting posted over HTTP as the message, inside the republished message, reaches the switch',
-		catchers: [caughtBy(P2P, 'peers over HTTP republish', 'refuses a greeting as the message from a sender greeting with \'its own key\', so a filter in it does not keep staples from that representative')]
+		catchers: [caughtBy(P2P, 'peers over HTTP republish', 'answers a greeting as the message from a sender greeting with \'its own key\' with the peers it knows, and takes only the greeting its signature covers, so a filter in it does not keep staples from that representative')]
 	},
 	{
 		name: 'voting-on-main-network',

@@ -1,7 +1,7 @@
 diff --git a/src/node/local.ts b/src/node/local.ts
 --- a/src/node/local.ts
 +++ b/src/node/local.ts
-@@ -433,10 +433,6 @@
+@@ -427,10 +427,6 @@
  		if (peers > 0) {
  			throw(new LocalNodeError({ kind: 'manual-peers-on-closed-network', network, peers }));
  		}
@@ -11,4 +11,4 @@ diff --git a/src/node/local.ts b/src/node/local.ts
 -		}
  	}
  
- 	/** A node open to peers also dials those it learns of, but none it is configured with, nor itself under any key it had. */
+ 	/**

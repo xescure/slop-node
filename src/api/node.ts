@@ -1,7 +1,7 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { Ledger } from '@keetanetwork/keetanet-client/lib/ledger/index.js';
 import type { NodeKind } from '@keetanetwork/keetanet-client/lib/node/index.js';
-import type { P2PPeer } from '@keetanetwork/keetanet-client/lib/p2p.js';
+import type { P2PPeer, P2PPeerReachability } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import { nodeLedgerChecksum } from '../ledger/storage/base.js';
 import { assertNever } from '../util/assert-never.js';
 import type { AssertNever } from '../util/assert-never.js';
@@ -18,7 +18,7 @@ const lib = KeetaNet.lib;
 type PeerEndpoints = { readonly p2p: string; readonly api: string };
 
 /**
- * A peer as a node writes it out [Keeta TS] index.js:73499-73530: a
+ * A peer as a node writes it out [Keeta TS] index.js:75735-75766: a
  * representative with its key, endpoints, preferred update channel and either
  * its signature in base64 or a certificate, or a participant with only its
  * kind.
@@ -28,7 +28,10 @@ type PeerRecord =
 	| { kind: NodeKind.REPRESENTATIVE; key: string; endpoints: PeerEndpoints; preferUpdates: 'http' | 'websocket'; certificate: null }
 	| { kind: NodeKind.PARTICIPANT };
 
-/** [Keeta TS] index.js:73499-73530 */
+/** A peer as the node lists it, a representative with how it answers [Keeta TS] api/node.d.ts. */
+type ListedPeer = PeerRecord & { reachability?: P2PPeerReachability };
+
+/** [Keeta TS] index.js:75735-75766 */
 function peerRecord(peer: P2PPeer): PeerRecord {
 	switch (peer.kind) {
 		case lib.Node.Kind.REPRESENTATIVE: {
@@ -49,17 +52,29 @@ function peerRecord(peer: P2PPeer): PeerRecord {
 	}
 }
 
-type PeersResult = { peers: PeerRecord[] };
+type PeersResult = { peers: ListedPeer[] };
 
 /**
- * The peers the switch counts as current: validated, recently seen, and never
- * this node itself, as the switch lists them by default
- * [Keeta TS] index.js:74032-74125.
+ * The peers the switch counts as current: eligible, validated, recently
+ * seen, and never this node itself, as the switch lists them by default
+ * [Keeta TS] index.js:76583-76685, each representative with how it answers,
+ * from the peer monitor's view or else this node's own attempts
+ * [Keeta TS] index.js:76494-76531.
  * [node-lite] adapted from getPeers.
  */
 async function getPeers(request: APIRequest): Promise<PeersResult> {
 	const peers = await request.node.switch.peers();
-	return({ peers: peers.map(peerRecord) });
+	const reachability = await request.node.switch.peerReachability(peers);
+	return({
+		peers: peers.map(function(peer, index): ListedPeer {
+			const record: ListedPeer = peerRecord(peer);
+			const answers = reachability[index];
+			if (answers !== undefined && answers !== null) {
+				record.reachability = answers;
+			}
+			return(record);
+		})
+	});
 }
 
 /** [node-lite] adapted from getNodeStats. */
@@ -78,7 +93,7 @@ function debugClearStats(): Promise<DeclaredResult<DeclaredNodeGroup['ledger']['
 }
 
 /**
- * The XOR of every block hash the ledger applied [Keeta TS] index.js:70784,
+ * The XOR of every block hash the ledger applied [Keeta TS] index.js:72240,
  * with the moment of the snapshot of the ledger it describes.
  * [node-lite] adapted from getLedgerChecksum.
  */
@@ -94,21 +109,23 @@ function getVersion(): Promise<DeclaredResult<DeclaredNodeGroup['version']['GET'
 /**
  * Adds a staple of blocks and the votes that confirm them to the ledger, and
  * passes on to peers the staples that adding it created; publish says
- * whether the staple sent was among them [Keeta TS] index.js:72875-72901,
- * 59484-59488.
+ * whether the staple sent was among them [Keeta TS] index.js:74504-74527,
+ * 60722-60736. The staple is first claimed as a message the switch has
+ * seen, so copies other representatives pass on while it is added are
+ * dropped rather than added beside it [Keeta TS] index.js:74455-74503.
  * [node-lite] adapted from publishVoteStaple.
  */
 async function publishVoteStaple(request: APIRequest, body: unknown): Promise<DeclaredResult<DeclaredNodeGroup['publish']['POST']>> {
 	const staple = new lib.Vote.Staple(parseBase64(requiredString(asPayload(body), 'votesAndBlocks')));
-	return({ publish: await request.node.addToLedger(staple) });
+	return({ publish: await request.node.addToLedgerFromClient(staple) });
 }
 
-/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:71002. */
+/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:72463. */
 const BOOTSTRAP_LIMIT: LimitBounds = { defaultLimit: 1000, maximum: 1000 };
 
 /**
  * The moment a bootstrap page starts from, as the client writes a date
- * [Keeta TS] index.js:60162-60164. A representative fails on one it cannot
+ * [Keeta TS] index.js:61425-61427. A representative fails on one it cannot
  * read as an internal error rather than refusing it, so this throws a plain
  * error.
  */
@@ -126,9 +143,9 @@ function parseBootstrapStart(text: string | undefined): Date {
 /**
  * The staples added to the ledger on or after the moment, leaving out those
  * the bloom filter says the client already holds; a page is empty once every
- * staple has been sent [Keeta TS] index.js:60136-60178, 71002-71069. The
+ * staple has been sent [Keeta TS] index.js:61399-61441, 72463-72530. The
  * ledger adds staples until their count reaches the limit, so a fractional
- * limit holds one staple more than its whole part [Keeta TS] index.js:71008.
+ * limit holds one staple more than its whole part [Keeta TS] index.js:72469.
  * [node-lite] adapted from getVoteStaplesAfter.
  */
 async function getVoteStaplesAfter(request: APIRequest): Promise<DeclaredResult<DeclaredNodeGroup['bootstrap']['votes']['GET']>> {

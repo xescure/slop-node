@@ -9,6 +9,7 @@ export type LocalNodeProblem =
 	| { readonly kind: 'no-address-to-advertise'; readonly listenIP: string | undefined }
 	| { readonly kind: 'invalid-endpoint'; readonly endpoint: string }
 	| { readonly kind: 'manual-peers-on-closed-network'; readonly network: Networks; readonly peers: number }
+	| { readonly kind: 'manual-peer-endpoints-refused'; readonly key: string; readonly reason: string }
 	| { readonly kind: 'remembered-peers-on-closed-network'; readonly network: Networks; readonly arenas: readonly PeerArena[] };
 
 function describeProblem(problem: LocalNodeProblem): string {
@@ -23,6 +24,8 @@ function describeProblem(problem: LocalNodeProblem): string {
 			return(`the endpoint ${problem.endpoint} is not a URL`);
 		case 'manual-peers-on-closed-network':
 			return(`the node keeps its peer-to-peer surface closed on the ${problem.network} network, so it dials none of the ${String(problem.peers)} manual peers it was given`);
+		case 'manual-peer-endpoints-refused':
+			return(`the switch would refuse to dial the manual peer ${problem.key}: ${problem.reason}; give it an https and wss endpoint on a port peers may use, or set KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS=true on a network of your own`);
 		case 'remembered-peers-on-closed-network':
 			return(`the node keeps its peer-to-peer surface closed on the ${problem.network} network, but its store remembers peers (in ${problem.arenas.join(', ')}), which its switch would dial; forget them first ("slop-node clear-peers")`);
 		default:
