@@ -171,7 +171,7 @@ async function nextHandled(node: LocalNode, type: string): Promise<boolean> {
 	return(answer);
 }
 
-/** Resolves once the node has recorded a peer as known, which the switch does once it has dialed one [Keeta TS] index.js:75155. */
+/** Resolves once the node has recorded a peer as known, which the switch does once it has reached one it dialed [Keeta TS] index.js:77812. */
 function nextKnownPeer(node: LocalNode): Promise<void> {
 	const kv = node.switch.config.kv;
 	const set = kv.set.bind(kv);
@@ -187,7 +187,7 @@ function nextKnownPeer(node: LocalNode): Promise<void> {
 
 /**
  * The records the node keeps of potential peers from now on, one for each
- * greeting of a representative the switch handles [Keeta TS] index.js:75074-75078.
+ * greeting of a representative the switch handles and may use [Keeta TS] index.js:78426-78433, 77720.
  */
 function recordedPotentialPeers(node: LocalNode): unknown[] {
 	const kv = node.switch.config.kv;
@@ -268,7 +268,7 @@ async function advertisementOfAnotherAccount(node: LocalNode): Promise<JSONSeria
 	return({ ...genuine, key: keyOf(STRANGER) });
 }
 
-/** The node's advertisement naming a key that is no account's, which the advertisement parser throws on [Keeta TS] index.js:73456. */
+/** The node's advertisement naming a key that is no account's, which the advertisement parser throws on [Keeta TS] index.js:75692. */
 async function advertisementOfNoAccount(node: LocalNode): Promise<JSONSerializableObject> {
 	const genuine = await node.switch.getOutgoingGreetingInfo();
 	return({ ...genuine, key: 'keeta_no_account' });
@@ -292,7 +292,7 @@ async function advertisementWithUnsignedFields(node: LocalNode): Promise<JSONSer
 	return({ ...genuine, filter: keyOf(STRANGER), unsigned: 'unsigned', endpoints: { ...endpointsOf(node), unsigned: 'unsigned' } });
 }
 
-/** A peer passed on, as a representative passes on each peer it knows [Keeta TS] index.js:74977-74990. */
+/** A peer passed on, as a representative passes on each peer it knows on a WebSocket [Keeta TS] index.js:78279-78295. */
 function peerMessage(id: string, advertisement: JSONSerializableObject, ttl: number): string {
 	return(JSON.stringify({ id, peer: advertisement, ttl }));
 }
@@ -316,7 +316,7 @@ async function secondsGreeting(pair: Pair): Promise<JSONSerializableObject> {
 	return(await pair.second.node.switch.getOutgoingGreetingInfo());
 }
 
-/** A test message the switch would pass on [Keeta TS] index.js:74438-74441. */
+/** A test message the switch would pass on [Keeta TS] index.js:78675-78678. */
 function relayedTestMessage(): Promise<string> {
 	return(Promise.resolve(JSON.stringify({ id: 'test', test: 'hello', ttl: 5 })));
 }
@@ -325,7 +325,7 @@ function unknownMessage(): Promise<string> {
 	return(Promise.resolve(JSON.stringify({ id: 'unknown', unknown: 'hello', ttl: 0 })));
 }
 
-/** A message the switch's parser throws on, as it reads a field of a JSON null [Keeta TS] index.js:74270-74271. */
+/** A message the switch's parser throws on, as it reads a field of a JSON null [Keeta TS] index.js:76877-76878. */
 function nullMessage(): Promise<string> {
 	return(Promise.resolve('null'));
 }
@@ -354,7 +354,7 @@ async function chainedStaples(network: TestNetwork, amounts: readonly bigint[]):
 	return(staples);
 }
 
-/** Resolves once the node's switch has kept a staple from a peer whose filter it does not pass [Keeta TS] index.js:74602-74607. */
+/** Resolves once the node's switch has kept a staple from a peer whose filter it does not pass [Keeta TS] index.js:77059-77064. */
 function nextFiltered(node: LocalNode): Promise<void> {
 	const increment = node.stats.incr.bind(node.stats);
 	return(new Promise<void>(function(resolve) {
@@ -367,7 +367,7 @@ function nextFiltered(node: LocalNode): Promise<void> {
 	}));
 }
 
-/** The switch sends its messages as text frames [Keeta TS] index.js:73915. */
+/** The switch sends its messages as text frames [Keeta TS] index.js:76193. */
 function typeOfFrame(data: unknown): string | undefined {
 	if (typeof data !== 'string') {
 		return(undefined);
@@ -397,7 +397,7 @@ function nextReceived(socket: WebSocket, type: string): Promise<void> {
 /**
  * Resolves once the switch has registered that many more connections, which
  * for an inbound one lasts until its greeting is handled
- * [Keeta TS] index.js:73830-73854, 74204-74242.
+ * [Keeta TS] index.js:76103-76133, 76806-76850.
  */
 function connectionsRegistered(node: LocalNode, count: number): Promise<void> {
 	const register = node.switch.registerConnection.bind(node.switch);
@@ -502,7 +502,7 @@ type HeldStaples = {
 
 /**
  * Holds every staple the switch hands the node, inside the switch's handling
- * of the message [Keeta TS] index.js:74381-74401, 72900-72906, until released.
+ * of the message [Keeta TS] index.js:78716-78728, 74528-74534, until released.
  */
 function holdStaplesInNode(node: LocalNode): HeldStaples {
 	const handle = node.recvMessageFromPeer.bind(node);
@@ -630,9 +630,9 @@ describe('peers over the /p2p WebSocket', function() {
 
 	/*
 	 * The switch registers a socket that closes before its greeting only after
-	 * unregistering it [Keeta TS] index.js:73835-73840, 74219-74242; were it to
+	 * unregistering it [Keeta TS] index.js:76113-76118, 76826-76849; were it to
 	 * keep the connection, the timer that idles its connections out would stay
-	 * until it let go of its last [Keeta TS] index.js:74237-74241, 74254-74259.
+	 * until it let go of its last [Keeta TS] index.js:76844-76848, 76861-76866.
 	 */
 	test('lets go of a socket that closes before its greeting once the switch has taken it', async function() {
 		// Read-only, the node starts no bootstrap, whose timer would stay too, and can hold no genesis.
@@ -1156,7 +1156,7 @@ describe('a node built in code voting on main', function() {
 /*
  * Open to peers, a node on main in no-voting mode still votes and quotes
  * nothing: the ledger refuses both in any mode but read-write
- * [Keeta TS] index.js:70391-70393, 71571-71573, before a vote is built.
+ * [Keeta TS] index.js:71847-71849, 73032-73034, before a vote is built.
  */
 describe('a node configured to mirror main', function() {
 	test('refuses to vote on or quote a block of main, signing nothing', async function() {
@@ -1211,8 +1211,8 @@ describe.each(driversUnderTest)('two representatives on the $name driver', funct
 describe('stopping', function() {
 	/*
 	 * A WebSocket hands each message to the switch without waiting for it
-	 * [Keeta TS] index.js:73873-73880, and the switch writes the node's
-	 * statistics once it is done [Keeta TS] index.js:74324-74326, so a node
+	 * [Keeta TS] index.js:76151-76158, and the switch writes the node's
+	 * statistics once it is done [Keeta TS] index.js:76934-76936, so a node
 	 * that stopped meanwhile would have them written to a closed store.
 	 */
 	test.each(driversUnderTest)('waits for a staple a peer sent over the WebSocket until the node has handled it, on $name', async function(driver) {
@@ -1255,7 +1255,7 @@ describe('stopping', function() {
 
 	/*
 	 * A node passes on a staple it has added, dialing the peers it is not
-	 * connected to [Keeta TS] index.js:72951-72954, 74752-74817, so a staple
+	 * connected to [Keeta TS] index.js:74579-74582, 77297-77478, so a staple
 	 * still being handled as the node stops dials after its connections were
 	 * closed.
 	 */

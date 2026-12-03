@@ -12,7 +12,7 @@ const lib = KeetaNet.lib;
 /** The most greetings of dialed peers kept for their records; the one kept longest is forgotten first. */
 const MAX_DIALED_GREETINGS = 1024;
 
-/** The arenas a peer's greeting is recorded in, by whether the node dialed it [Keeta TS] index.js:75097-75102. */
+/** The arenas a peer's signed advertisement is kept in: known once the node reached it, potential while it was only learned [Keeta TS] index.js:77800-77819, 77720. */
 const GREETING_ARENAS = ['knownPeers', 'potentialPeers'] as const;
 
 function isObject(value: JSONSerializable | undefined): value is JSONSerializableObject {
@@ -58,7 +58,7 @@ export class VerifiedPeerStore implements KVStorageProviderAPI {
 	/**
 	 * Records anew each known peer without a signature, for a store whose
 	 * records were written before this one kept greetings: the switch dials
-	 * no manual peer it is still connected to [Keeta TS] index.js:74176-74184,
+	 * no manual peer it is still connected to [Keeta TS] index.js:76719-76727,
 	 * so such a record would otherwise be kept as it is.
 	 */
 	async repair(): Promise<void> {

@@ -18,7 +18,7 @@ const lib = KeetaNet.lib;
 type PeerEndpoints = { readonly p2p: string; readonly api: string };
 
 /**
- * A peer as a node writes it out [Keeta TS] index.js:73499-73530: a
+ * A peer as a node writes it out [Keeta TS] index.js:75735-75766: a
  * representative with its key, endpoints, preferred update channel and either
  * its signature in base64 or a certificate, or a participant with only its
  * kind.
@@ -31,7 +31,7 @@ type PeerRecord =
 /** A peer as the node lists it, a representative with how it answers [Keeta TS] api/node.d.ts. */
 type ListedPeer = PeerRecord & { reachability?: P2PPeerReachability };
 
-/** [Keeta TS] index.js:73499-73530 */
+/** [Keeta TS] index.js:75735-75766 */
 function peerRecord(peer: P2PPeer): PeerRecord {
 	switch (peer.kind) {
 		case lib.Node.Kind.REPRESENTATIVE: {
@@ -93,7 +93,7 @@ function debugClearStats(): Promise<DeclaredResult<DeclaredNodeGroup['ledger']['
 }
 
 /**
- * The XOR of every block hash the ledger applied [Keeta TS] index.js:70784,
+ * The XOR of every block hash the ledger applied [Keeta TS] index.js:72240,
  * with the moment of the snapshot of the ledger it describes.
  * [node-lite] adapted from getLedgerChecksum.
  */
@@ -120,12 +120,12 @@ async function publishVoteStaple(request: APIRequest, body: unknown): Promise<De
 	return({ publish: await request.node.addToLedgerFromClient(staple) });
 }
 
-/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:71002. */
+/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:72463. */
 const BOOTSTRAP_LIMIT: LimitBounds = { defaultLimit: 1000, maximum: 1000 };
 
 /**
  * The moment a bootstrap page starts from, as the client writes a date
- * [Keeta TS] index.js:60162-60164. A representative fails on one it cannot
+ * [Keeta TS] index.js:61425-61427. A representative fails on one it cannot
  * read as an internal error rather than refusing it, so this throws a plain
  * error.
  */
@@ -143,9 +143,9 @@ function parseBootstrapStart(text: string | undefined): Date {
 /**
  * The staples added to the ledger on or after the moment, leaving out those
  * the bloom filter says the client already holds; a page is empty once every
- * staple has been sent [Keeta TS] index.js:60136-60178, 71002-71069. The
+ * staple has been sent [Keeta TS] index.js:61399-61441, 72463-72530. The
  * ledger adds staples until their count reaches the limit, so a fractional
- * limit holds one staple more than its whole part [Keeta TS] index.js:71008.
+ * limit holds one staple more than its whole part [Keeta TS] index.js:72469.
  * [node-lite] adapted from getVoteStaplesAfter.
  */
 async function getVoteStaplesAfter(request: APIRequest): Promise<DeclaredResult<DeclaredNodeGroup['bootstrap']['votes']['GET']>> {

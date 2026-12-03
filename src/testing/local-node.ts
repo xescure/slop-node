@@ -186,7 +186,7 @@ export async function request(running: Pick<RunningLocalNode, 'apiURL'>, path: s
 	return({ status: response.status, contentType: response.headers.get('content-type'), text, body });
 }
 
-/** A POST of a JSON body, as the client sends one [Keeta TS] index.js:60497-60500, 60525-60533; upstream's client also sends `accept: application/vnd.keeta.binary+json`, which our node does not negotiate. */
+/** A POST of a JSON body, as the client sends one [Keeta TS] index.js:61778-61781, 61806-61814; upstream's client also sends `accept: application/vnd.keeta.binary+json`, which our node does not negotiate. */
 export function postJSON(running: Pick<RunningLocalNode, 'apiURL'>, path: string, body: unknown): Promise<HTTPAnswer> {
 	return(request(running, path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 }

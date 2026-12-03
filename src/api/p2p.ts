@@ -21,8 +21,8 @@ function postedHandledBy(p2pSwitch: P2PSwitch): number {
 
 /**
  * A representative's advertisement, kept to what its signature covers
- * [Keeta TS] index.js:73365-73374, and that advertisement as the switch
- * serializes one [Keeta TS] index.js:73499-73530.
+ * [Keeta TS] index.js:75593-75602, and that advertisement as the switch
+ * serializes one [Keeta TS] index.js:75735-75766.
  */
 type SignedAdvertisement = {
 	readonly peer: P2PPeerRep;
@@ -31,22 +31,22 @@ type SignedAdvertisement = {
 
 /**
  * The advertisement, if it is a representative's whose signature covers it
- * [Keeta TS] index.js:73422-73497, 73339-73378. Only a representative sends
- * over HTTP [Keeta TS] index.js:73672-73680, 73707-73709, and only
- * representatives' advertisements are passed on as peers
- * [Keeta TS] index.js:74977-74990, 75155.
+ * [Keeta TS] index.js:75658-75733, 75567-75606. Only a representative sends
+ * over HTTP [Keeta TS] index.js:75909-75917, 75972-75974, and the switch
+ * keeps only a representative's advertisement as a peer
+ * [Keeta TS] index.js:77650-77653.
  *
  * The parser passes on the advertisement's endpoints object as it is
- * [Keeta TS] index.js:73457, and the switch reads a "filter" beside the
- * advertisement [Keeta TS] index.js:75087-75093; neither is signed, so they
+ * [Keeta TS] index.js:75693, and the switch reads a "filter" beside the
+ * advertisement [Keeta TS] index.js:78443-78449; neither is signed, so they
  * are dropped. The switch keeps a filter under the connection's name
- * [Keeta TS] index.js:74603, 75168-75179, which for an HTTP connection is
- * the representative and its API endpoint [Keeta TS] index.js:73694-73705,
+ * [Keeta TS] index.js:77060, 78735-78746, which for an HTTP connection is
+ * the representative and its API endpoint [Keeta TS] index.js:75931-75942,
  * the name of the node's own connection to that representative too: anyone
  * replaying a representative's advertisement with a filter would otherwise
  * stop the node sending it every staple outside the filter. A peer that
  * filters does so on its own WebSocket, whose name is its socket's
- * [Keeta TS] index.js:73896-73903.
+ * [Keeta TS] index.js:76174-76181.
  */
 function signedAdvertisementOf(advertisement: unknown): SignedAdvertisement | undefined {
 	let parsed: P2PPeer | null;
@@ -62,7 +62,7 @@ function signedAdvertisementOf(advertisement: unknown): SignedAdvertisement | un
 	return({ peer, serialized: P2PInternals.P2PPeerToJSO(peer) });
 }
 
-/** A message as the switch reads it [Keeta TS] index.js:74262-74294. */
+/** A message as the switch reads it [Keeta TS] index.js:76869-76901. */
 type ReadMessage = {
 	readonly id: string;
 	readonly type: string;
@@ -84,19 +84,20 @@ function readMessage(message: Buffer): ReadMessage | undefined {
 	return({ id: read.id, type: read.type, data, ttl: read.ttl });
 }
 
-/** Whether the switch passes the message on to its other peers [Keeta TS] index.js:74461-74466, 72942-72950. */
+/** Whether the switch passes the message on to its other peers [Keeta TS] index.js:78698-78703, 74570-74578. */
 function isRelayed(message: ReadMessage): boolean {
 	return(message.ttl !== undefined && message.ttl >= 1);
 }
 
 /**
  * A peer a representative passes on, with only what its signature covers
- * [Keeta TS] index.js:74977-74990. The switch keeps the advertisement as the
- * message carries it [Keeta TS] index.js:74391-74404, and dials it, and
- * keeps it as a known peer, from that [Keeta TS] index.js:75120-75159. The
- * sender passes a peer on with a TTL of 0; one that asks the node to pass it
- * on would have any key make the node relay a known representative's
- * advertisement to every peer [Keeta TS] index.js:74411-74431, 74457-74472.
+ * [Keeta TS] index.js:78279-78295. The switch keeps a peer it may use as a
+ * potential peer [Keeta TS] index.js:78640, 77668-77738, and dials it, and
+ * keeps it as a known peer once it is reached
+ * [Keeta TS] index.js:78476-78489, 77800-77819. The sender passes a peer on
+ * with a TTL of 0; one that asks the node to pass it on would have any key
+ * make the node relay a known representative's advertisement to every peer
+ * [Keeta TS] index.js:78648-78668, 78694-78709.
  */
 function republishedPeer(message: ReadMessage): Buffer | undefined {
 	const advertisement = signedAdvertisementOf(message.data);
@@ -152,15 +153,14 @@ function postedMessage(text: string): PostedMessage {
 
 /**
  * The sender's greeting, as the switch receives one on a connection
- * [Keeta TS] index.js:75052-75056. Its ID is the hash of what the
- * advertisement's signature covers [Keeta TS] index.js:73365-73374 rather
+ * [Keeta TS] index.js:78358-78362. Its ID is the hash of what the
+ * advertisement's signature covers [Keeta TS] index.js:75593-75602 rather
  * than a fresh one, so that the switch's check for messages it has seen
- * [Keeta TS] index.js:74341-74354 handles a sender's greeting once while that
+ * [Keeta TS] index.js:78576-78589 handles a sender's greeting once while that
  * check remembers it, not once for every message the sender posts, nor once
- * for every encoding of its signature: handling a greeting sends the sender
- * every peer the node knows [Keeta TS] index.js:74977-74990, 75103, which a
- * sender that also posts over HTTP answers with its own greeting, so two such
- * nodes would otherwise answer each other without end.
+ * for every encoding of its signature: handling a greeting reads the
+ * sender's voting weight to decide whether to keep it
+ * [Keeta TS] index.js:78426-78433, 77643-77658.
  */
 function greetingMessage(advertisement: SignedAdvertisement): Buffer {
 	const { peer, serialized } = advertisement;

@@ -1,6 +1,6 @@
 {
   "format": "slop-node/vote-cases@1",
-  "keetanetClient": "0.19.1",
+  "keetanetClient": "0.19.5",
   "cases": [
     {
       "id": "K1",

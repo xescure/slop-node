@@ -152,7 +152,7 @@ describe('the connections a switch holds', function() {
 		expect(later.connection.abort).toBe(true);
 	});
 
-	/* A dial registers its connection a second time once its first registration ends [Keeta TS] index.js:75141, even after its socket closed. */
+	/* A connection registered again once its first registration has ended, even after its socket closed, is let go of again. */
 	test('are unregistered once at a time, and again after a registration that follows', async function() {
 		const served = await harness();
 		const release = served.holdUnregistering();

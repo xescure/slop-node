@@ -105,7 +105,7 @@ type Listener = {
 	readonly close: () => void;
 };
 
-/** The switch sends its messages as text frames [Keeta TS] index.js:73915. */
+/** The switch sends its messages as text frames [Keeta TS] index.js:76193. */
 function addOf(data: unknown): string | undefined {
 	if (typeof data !== 'string') {
 		return(undefined);
@@ -119,9 +119,9 @@ function addOf(data: unknown): string | undefined {
 
 /**
  * A participant connected to the member's /p2p WebSocket, greeting it with a
- * filter on the account [Keeta TS] index.js:75059-75093, once the switch has
+ * filter on the account [Keeta TS] index.js:78444-78449, once the switch has
  * registered the connection, which it does once it has handled the greeting
- * [Keeta TS] index.js:73830-73854, 74204-74242.
+ * [Keeta TS] index.js:76103-76133, 76806-76850.
  */
 async function listen(member: ClusterMember, filter: Account): Promise<Listener> {
 	const node = member.node;
@@ -177,7 +177,7 @@ async function listen(member: ClusterMember, filter: Account): Promise<Listener>
 	});
 }
 
-/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:74602-74607. */
+/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:77059-77064. */
 function filteredOnce(member: ClusterMember): Promise<void> {
 	const stats = member.node.stats;
 	const increment = stats.incr.bind(stats);
@@ -252,8 +252,8 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 		await third.takeOffline();
 		/*
 		 * The client tries a representative it cannot reach 33 times, waiting
-		 * up to half a second between tries [Keeta TS] index.js:60477-60479,
-		 * 60617-60625, so while one is offline the client knows the reachable
+		 * up to half a second between tries [Keeta TS] index.js:61758-61760,
+		 * 61898-61906, so while one is offline the client knows the reachable
 		 * ones, as a wallet would after failing to reach it.
 		 */
 		const reachable = [first, second];

@@ -87,7 +87,7 @@ function logConnections(): ConnectionLog {
 				}
 				return([connection]);
 			});
-			/* A dialed connection is registered twice: as it opens, and once dialing is done [Keeta TS] index.js:73847-73853, 75142. */
+			/* A connection registered more than once is counted once. */
 			return([...new Set(connections)]);
 		},
 		released: function(connection) {
@@ -146,9 +146,10 @@ describe('peers configured through the environment', function() {
 
 	/*
 	 * After dialing, the switch records a manual peer as given
-	 * [Keeta TS] index.js:75153-75156, and reads back as known only a record
-	 * that carries a valid signature [Keeta TS] index.js:74043-74047, 73339-73378.
-	 * The peer's greeting is signed by its own key, which proves the record.
+	 * [Keeta TS] index.js:78420-78425, 77810-77812, and reads back as known
+	 * only a record that carries a valid signature
+	 * [Keeta TS] index.js:76599, 76652-76656, 75567-75606. The peer's greeting
+	 * is signed by its own key, which proves the record.
 	 */
 	test('without a signature are reached, and verified by the advertisement they greet with', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
@@ -272,9 +273,9 @@ describe('peers configured through the environment', function() {
 	});
 
 	/*
-	 * The switch closes its connections as it stops [Keeta TS] index.js:74174-74184,
+	 * The switch closes its connections as it stops [Keeta TS] index.js:76740-76749,
 	 * but unregisters each, writing to its store, only once the socket has
-	 * closed [Keeta TS] index.js:73835-73840, 74244-74261.
+	 * closed [Keeta TS] index.js:76113-76118, 76851-76868.
 	 */
 	test('let the node stop only once its switch is done with them, so that nothing is written to a closed store', async function() {
 		const connections = logConnections();
@@ -291,11 +292,11 @@ describe('peers configured through the environment', function() {
 
 	/*
 	 * A dial waits for the peer's greeting before the switch takes the
-	 * connection [Keeta TS] index.js:73656-73667, 74219, and stopping waits for
-	 * the dial [Keeta TS] index.js:72864-72867 but closes only the connections
-	 * the switch has taken [Keeta TS] index.js:74174-74184; the registration
+	 * connection [Keeta TS] index.js:75892-75903, 76826, and stopping waits for
+	 * the dial [Keeta TS] index.js:74432-74435 but closes only the connections
+	 * the switch has taken [Keeta TS] index.js:76740-76749; the registration
 	 * then adds the connection to the switch and its store anyway
-	 * [Keeta TS] index.js:74219-74242.
+	 * [Keeta TS] index.js:76826-76849.
 	 */
 	test('still waiting for a greeting are closed as the node stops, so that nothing is written to a closed store', async function() {
 		const connections = logConnections();
@@ -329,7 +330,7 @@ describe('peers configured through the environment', function() {
 		})).not.toContain('rejected');
 	});
 
-	/* A socket's error is followed by its close, and each unregisters the connection [Keeta TS] index.js:73835-73840. */
+	/* A socket's error is followed by its close, and each unregisters the connection [Keeta TS] index.js:76113-76118. */
 	test('are unregistered once, however often the switch is told to', async function() {
 		const connections = logConnections();
 		const first = await nodes.start(await nodes.environmentFor('memory'));

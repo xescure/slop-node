@@ -24,7 +24,7 @@ function getBlockByHash(request: APIRequest, text: string): Promise<DeclaredResu
 
 /**
  * The block on the main ledger whose previous is the block named
- * [Keeta TS] index.js:60253-60261.
+ * [Keeta TS] index.js:61534-61542.
  * [node-lite] adapted from getBlockSuccessor.
  */
 async function getBlockSuccessor(request: APIRequest, text: string): Promise<DeclaredResult<DeclaredLedgerGroup['block'][':blockhash']['successor']['GET']>> {
@@ -86,9 +86,7 @@ async function advertisedRepresentatives(request: APIRequest): Promise<Advertise
 	});
 	const reachability = await request.node.switch.peerReachability(peers);
 	for (const [index, peer] of peers.entries()) {
-		if (peer.kind === lib.Node.Kind.REPRESENTATIVE) {
-			advertised.push({ key: peer.key, endpoints: peer.endpoints, answering: { kind: 'peer', reachability: reachability[index] ?? null } });
-		}
+		advertised.push({ key: peer.key, endpoints: peer.endpoints, answering: { kind: 'peer', reachability: reachability[index] ?? null } });
 	}
 	return(advertised);
 }
@@ -154,7 +152,7 @@ function getHistory(request: APIRequest): Promise<HistoryPage> {
 /**
  * The state of each account, in the order requested; a malformed account is
  * answered with its error in place of its state, and the client matches the
- * states to accounts by "account" [Keeta TS] index.js:59575-59578.
+ * states to accounts by "account" [Keeta TS] index.js:60819-60822.
  * [node-lite] adapted from getAccountStates.
  */
 function getAccountStates(request: APIRequest, list: string): Promise<DeclaredResult<DeclaredLedgerGroup['accounts'][':accounts']['GET']>> {
