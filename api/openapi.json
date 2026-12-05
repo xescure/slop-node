@@ -1073,7 +1073,7 @@
       "post": {
         "operationId": "handleMessage",
         "summary": "Deliver a peer-to-peer message over HTTP",
-        "description": "A representative that prefers updates over HTTP receives peer-to-peer messages here; \"greeting\" is the sender's own peer record [Keeta TS] index.js:76411-76435, 76909-76917.",
+        "description": "Representatives send each other peer-to-peer messages here; \"greeting\" is the sender's own peer record [Keeta TS] index.js:75467-75471, 76280-76311.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1083,7 +1083,7 @@
                 "required": ["message", "greeting"],
                 "properties": {
                   "message": {
-                    "description": "The peer-to-peer message as JSON text [Keeta TS] index.js:76424.",
+                    "description": "The peer-to-peer message as JSON text [Keeta TS] index.js:75469.",
                     "type": "string"
                   },
                   "greeting": { "$ref": "#/components/schemas/Peer" }
@@ -1095,7 +1095,7 @@
         },
         "responses": {
           "200": {
-            "description": "Whether the message was accepted, the key the node holds, which a sender takes an answer without as the peer not reached [Keeta TS] index.js:75968-75993, and, in answer to a greeting as the message, the peers the node lists, highest voting weight first and at most 100 [Keeta TS] index.js:75484, 76484-76489, 78368-78391.",
+            "description": "Whether the message was accepted, the key the node holds, which a sender takes an answer without as the peer not reached [Keeta TS] index.js:80142-80158, and, in answer to a greeting as the message, the peers the node lists, highest voting weight first and at most 100 [Keeta TS] index.js:75231-75242, 79498-79512, 78662. A greeting is answered with success true only if it was taken, which a sender requires before it counts the peer as reached [Keeta TS] index.js:80163, 76129-76133, 78565.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1916,7 +1916,7 @@
         "additionalProperties": false
       },
       "Endpoints": {
-        "description": "Where a node serves its API and its peer-to-peer socket (config/index.d.ts, Endpoints): the client fetches the API below \"api\" [Keeta TS] index.js:61772, 76423, and opens a WebSocket to \"p2p\" [Keeta TS] index.js:76034.",
+        "description": "Where a node serves its API and its peer-to-peer socket (config/index.d.ts, Endpoints): the client fetches the API below \"api\" [Keeta TS] index.js:61772, 75468, and a listener opens a WebSocket to \"p2p\" [Keeta TS] index.js:63623-63636.",
         "type": "object",
         "required": ["api", "p2p"],
         "properties": {
@@ -1932,7 +1932,7 @@
         "additionalProperties": false
       },
       "Peer": {
-        "description": "A peer record: a representative with its key, endpoints, preferred update channel and either a base64 signature over the record or a certificate, or a participant with only its kind [Keeta TS] index.js:75735-75766. Kinds are 0 participant, 1 representative, 2 relay, 3 archival [Keeta TS] index.js:74391-74396; a peer record is written only for a representative or a participant.",
+        "description": "A peer record: a representative with its key, endpoints, preferred update channel and either a base64 signature over the record or a certificate, or a participant with only its kind [Keeta TS] index.js:78923-78954. Kinds are 0 participant, 1 representative, 2 relay, 3 archival [Keeta TS] index.js:74391-74396; a peer record is written only for a representative or a participant.",
         "oneOf": [
           {
             "type": "object",
@@ -1946,7 +1946,8 @@
                 "enum": ["http", "websocket"]
               },
               "signature": { "$ref": "#/components/schemas/Base64" },
-              "certificate": { "type": "null" }
+              "certificate": { "type": "null" },
+              "network": { "$ref": "#/components/schemas/NetworkID" }
             },
             "additionalProperties": false,
             "oneOf": [
@@ -1964,6 +1965,11 @@
           }
         ]
       },
+      "NetworkID": {
+        "description": "The network a representative's record names, in decimal, covered by its signature from keetanet-client 0.19.6 on; a representative refuses a record from a greeting or another node that names none, or another network [Keeta TS] index.js:78785-78790, lib/p2p/registry.d.ts.",
+        "type": "string",
+        "pattern": "^[0-9]{1,40}$"
+      },
       "ListedPeer": {
         "description": "A peer as the node lists it: its record, and for a representative how it answers ([Keeta TS] api/node.d.ts, GetPeersAPIResponse).",
         "oneOf": [
@@ -1980,6 +1986,7 @@
               },
               "signature": { "$ref": "#/components/schemas/Base64" },
               "certificate": { "type": "null" },
+              "network": { "$ref": "#/components/schemas/NetworkID" },
               "reachability": { "$ref": "#/components/schemas/PeerReachability" }
             },
             "additionalProperties": false,
@@ -1999,7 +2006,7 @@
         ]
       },
       "PeerReachability": {
-        "description": "How a representative answers, from the peer monitor's view (source monitor), or only from this node's own attempts (source local, every field of the view null), and whether it answered the last time it was tried (lib/p2p.d.ts, P2PPeerReachability) [Keeta TS] index.js:76494-76531.",
+        "description": "How a representative answers, from the peer monitor's view (source monitor), or only from this node's own attempts (source local, every field of the view null), and whether it answered the last time it was tried (lib/p2p.d.ts, P2PPeerReachability) [Keeta TS] index.js:78128-78165.",
         "type": "object",
         "required": ["source", "viewAge", "reachable", "successRate", "failingSince", "answerTimeMedian", "answerTimeP90", "addSent", "addFailureRate", "answeredLastTime"],
         "properties": {
@@ -2084,7 +2091,7 @@
         "additionalProperties": false
       },
       "P2PSwitchStatistics": {
-        "description": "Message counts of the peer-to-peer switch, how long its broadcasts waited and what ended each wait, how long representatives dialed over HTTP took to answer, and how many peers it learned, dropped and refused (lib/p2p.d.ts, P2PSwitchStatistics) [Keeta TS] index.js:76768-76797. A representative running a release before 0.19.5 reports only the five counts this requires.",
+        "description": "Message counts of the peer-to-peer switch, how long its broadcasts waited and what ended each wait, how long representatives dialed over HTTP took to answer, and how many peers it learned, dropped and refused (lib/p2p.d.ts, P2PSwitchStatistics) [Keeta TS] index.js:75646-75681. A representative running a release before 0.19.5 reports only the five counts this requires.",
         "type": "object",
         "required": ["incomingMessages", "outgoingMessagesPeerSuccess", "outgoingMessagesPeerFailure", "outgoingMessagesPeerFiltered", "outgoingMessagesPeerFailureUngreeted"],
         "properties": {
@@ -2095,6 +2102,10 @@
           "outgoingMessagesPeerFailureUngreeted": { "type": "integer" },
           "incomingAddMessages": { "type": "integer" },
           "incomingAddMessagesSeen": { "type": "integer" },
+          "seenMessageStoreErrors": { "type": "integer" },
+          "inboundWebSocketRefused": { "type": "integer" },
+          "peersRefusedWrongNetwork": { "type": "integer" },
+          "addClaimWaits": { "type": "integer" },
           "outgoingMessagesPeerFailureByKind": {
             "description": "Messages to peers over HTTP that failed, by why they failed [Keeta TS] index.js:87086.",
             "type": "object",
@@ -2116,7 +2127,8 @@
             "properties": {
               "ackPeer": { "type": "integer" },
               "grace": { "type": "integer" },
-              "allSettled": { "type": "integer" }
+              "allSettled": { "type": "integer" },
+              "deadline": { "type": "integer" }
             },
             "additionalProperties": false
           },
@@ -2127,6 +2139,7 @@
             "properties": {
               "learned": { "type": "integer" },
               "dropped": { "type": "integer" },
+              "evicted": { "type": "integer" },
               "refusedRecentlyDropped": { "type": "integer" },
               "refusedLimit": { "type": "integer" },
               "refusedNewEndpoints": { "type": "integer" }

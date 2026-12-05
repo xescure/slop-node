@@ -21,7 +21,7 @@ const ENDPOINTS = { api: 'https://rep.invalid/api', p2p: 'wss://rep.invalid/p2p'
 /**
  * How a node is configured to name itself to clients. A representative
  * node's switch fails to list peers without both endpoints and a key
- * [Keeta TS] index.js:78313-78333, so only a participant can lack one.
+ * [Keeta TS] index.js:76048-76068, so only a participant can lack one.
  */
 type Identity =
 	| { readonly kind: 'representative' }

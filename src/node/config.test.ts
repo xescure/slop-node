@@ -102,7 +102,6 @@ describe('the defaults', function() {
 		expect(config.enableTokenAdminModifyBalance).toBe(false);
 		expect(config.backfillProjection).toBe(false);
 		expect(config.endpoints).toEqual({ api: undefined, p2p: undefined });
-		expect(config.preferUpdates).toBe('websocket');
 		expect(config.manualPeers).toEqual([]);
 		expect(config.peerLimits).toEqual({ sockets: 512, postedMessages: 256 });
 	});
@@ -738,11 +737,11 @@ function stringField(record: JSONSerializableObject, name: string): string {
 }
 
 describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
-	test('names a peer by its key and endpoints, which it updates over the WebSocket unless it says otherwise', function() {
+	test('names a peer by its key and endpoints, preferring HTTP unless it says otherwise', function() {
 		const peers = parse({ KEETANET_LOCAL_NODE_MANUAL_PEERS: PEER }).manualPeers;
 		expect(peers).toHaveLength(1);
 		expect(requireAt(peers, 0).kind).toBe(lib.Node.Kind.REPRESENTATIVE);
-		expect(describePeer(requireAt(peers, 0))).toEqual({ key: PEER_KEY, endpoints: { api: PEER_API, p2p: PEER_P2P }, preferUpdates: 'websocket', certificate: null });
+		expect(describePeer(requireAt(peers, 0))).toEqual({ key: PEER_KEY, endpoints: { api: PEER_API, p2p: PEER_P2P }, preferUpdates: 'http', certificate: null });
 	});
 
 	test('lists peers separated by commas, each with how it prefers updates, keeping each endpoint as written', function() {
@@ -765,7 +764,7 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 
 	test.each([
 		{ change: 'its endpoints', written: (signature: string) => `${PEER_KEY}@${PEER_API}|ws://127.0.0.1:7002/p2p|websocket|${signature}` },
-		{ change: 'how it prefers updates', written: (signature: string) => `${PEER}|http|${signature}` },
+		{ change: 'how it prefers updates', written: (signature: string) => `${PEER}|websocket|${signature}` },
 		{ change: 'its key', written: (signature: string) => `${lib.Account.fromSeed(SEED, 2).publicKeyString.get()}@${PEER_API}|${PEER_P2P}|websocket|${signature}` }
 	])('refuses a signed advertisement that differs in $change', async function({ written }) {
 		const signature = stringField(await advertisementOf(PEER_NODE), 'signature');
@@ -774,26 +773,27 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: text })).toEqual({ kind: 'peer-signature-invalid', key });
 	});
 
-	test.each(['AAAA', '////'])('refuses the signature %j, which is base64 but no signature, giving upstream\'s reason at DEBUG', function(signature) {
+	/* Upstream refuses a signature it cannot decode as it refuses a wrong one [Keeta TS] index.js:78895-78908. */
+	test.each(['AAAA', '////'])('refuses the signature %j, which is base64 but no signature, as one that does not hold', function(signature) {
 		const error = errorOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER}|websocket|${signature}` });
 		expect(error.problem).toEqual({ kind: 'peer-signature-invalid', key: PEER_KEY });
-		expect(error.cause).toBeInstanceOf(Error);
+		expect(error.cause).toBeUndefined();
 	});
 
 	test('refuses a signature that does not hold with no reason beyond its own', async function() {
 		const signature = stringField(await advertisementOf(PEER_NODE), 'signature');
-		const error = errorOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER}|http|${signature}` });
+		const error = errorOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER}|websocket|${signature}` });
 		expect(error.problem).toEqual({ kind: 'peer-signature-invalid', key: PEER_KEY });
 		expect(error.cause).toBeUndefined();
 	});
 
 	describe.each(['auto', 'AUTO', ' auto '])('%j', function(value) {
-		test.each(['main', 'test'] as const)('names the representatives the client knows for %s, unsigned, over WebSockets', function(network) {
+		test.each(['main', 'test'] as const)('names the representatives the client knows for %s, unsigned, preferring HTTP as every representative now advertises', function(network) {
 			const config = parse({ KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting', KEETANET_LOCAL_NODE_MANUAL_PEERS: value }, { KEETANET_LOCAL_NODE_SEED: SEED }, CLIENT_REPRESENTATIVES);
 			const known = NetworkConfig.getDefaultConfig(network).representatives;
 			expect(known.length).toBeGreaterThan(0);
 			expect(config.manualPeers).toEqual(known.map(function(rep) {
-				return({ kind: lib.Node.Kind.REPRESENTATIVE, key: rep.key, endpoints: rep.endpoints, preferUpdates: 'websocket', certificate: null });
+				return({ kind: lib.Node.Kind.REPRESENTATIVE, key: rep.key, endpoints: rep.endpoints, preferUpdates: 'http', certificate: null });
 			}));
 		});
 
@@ -833,7 +833,7 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 	test('reads a representative\'s advertisement only if its signature holds, and no other node\'s', async function() {
 		const advertisement = await advertisementOf(PEER_NODE);
 		expect(manualPeerOf(advertisement)?.key.publicKeyString.get()).toBe(PEER_KEY);
-		expect(manualPeerOf({ ...advertisement, preferUpdates: 'http' })).toBeUndefined();
+		expect(manualPeerOf({ ...advertisement, preferUpdates: 'websocket' })).toBeUndefined();
 		expect(manualPeerOf({ kind: lib.Node.Kind.PARTICIPANT, id: 'a participant' })).toBeUndefined();
 	});
 
@@ -854,7 +854,7 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER},${PEER_KEY}@https://elsewhere.example/api|wss://elsewhere.example/p2p` })).toEqual({ kind: 'duplicate-peer', key: PEER_KEY });
 	});
 
-	/* The switch drops a greeting from itself [Keeta TS] index.js:78413-78419. */
+	/* The switch drops a greeting from itself [Keeta TS] index.js:76176-76182. */
 	test('refuses the node itself as its peer', function() {
 		const own = lib.Account.fromSeed(SEED, 0).publicKeyString.get();
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${own}@${PEER_API}|${PEER_P2P}` })).toEqual({ kind: 'peer-is-self', key: own });
@@ -1019,7 +1019,7 @@ describe('KEETANET_LOCAL_NODE_ENDPOINT_API and KEETANET_LOCAL_NODE_ENDPOINT_P2P'
 
 	test('are signed into the advertisement the node greets its peers with', async function() {
 		const advertisement = await advertisementOf(PEER_NODE);
-		expect(advertisement).toMatchObject({ key: PEER_KEY, endpoints: { api: PEER_API, p2p: PEER_P2P }, preferUpdates: 'websocket' });
+		expect(advertisement).toMatchObject({ key: PEER_KEY, endpoints: { api: PEER_API, p2p: PEER_P2P }, preferUpdates: 'http', network: '0' });
 	});
 });
 
@@ -1041,16 +1041,13 @@ describe('listening on every interface', function() {
 });
 
 describe('KEETANET_LOCAL_NODE_PREFER_UPDATES', function() {
-	test.each(['http', 'websocket'] as const)('reads %j', function(value) {
-		expect(parse({ KEETANET_LOCAL_NODE_PREFER_UPDATES: value }).preferUpdates).toBe(value);
+	test.each(['http', 'websocket'] as const)('is accepted as %j, and changes nothing the node tells its peers', async function(value) {
+		expect(parse({ KEETANET_LOCAL_NODE_PREFER_UPDATES: value })).toBeDefined();
+		expect(await advertisementOf({ ...PEER_NODE, KEETANET_LOCAL_NODE_PREFER_UPDATES: value })).toMatchObject({ preferUpdates: 'http' });
 	});
 
 	test.each(['HTTP', 'ws', 'https'])('refuses %j', function(value) {
 		expect(problemOf({ KEETANET_LOCAL_NODE_PREFER_UPDATES: value })).toMatchObject({ kind: 'invalid', variable: 'KEETANET_LOCAL_NODE_PREFER_UPDATES', value });
-	});
-
-	test('is what the node tells its peers', async function() {
-		expect(await advertisementOf({ ...PEER_NODE, KEETANET_LOCAL_NODE_PREFER_UPDATES: 'http' })).toMatchObject({ preferUpdates: 'http' });
 	});
 });
 
@@ -1318,7 +1315,7 @@ describe('the node configuration', function() {
 		expect(node.ledger.operations).toEqual({ enableTokenAdminModifyBalance: true });
 		expect(node.ledger.computeFeeFromBlocks).toBeTypeOf('function');
 		expect(node.stats.kv).toBe(kv);
-		expect(node.p2p).toEqual({ kv, useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
+		expect(node.p2p).toEqual({ kv, allowPrivatePeerEndpoints: false });
 		expect(node.p2p?.kv).toBe(kv);
 		expect(node.log).toBe(log);
 		expect(node.nodeOptions).toEqual({ listenIP: '127.0.0.1', listenPort: 7000 });
@@ -1336,7 +1333,7 @@ describe('the node configuration', function() {
 		expect(node.peerLimits).toEqual({ sockets: 2048, postedMessages: 32 });
 	});
 
-	test('carries the peers, the advertised endpoints and the preference for HTTP updates', function() {
+	test('carries the peers and the advertised endpoints', function() {
 		const config = parse({
 			KEETANET_LOCAL_NODE_ENDPOINT_API: 'https://rep.example/api',
 			KEETANET_LOCAL_NODE_ENDPOINT_P2P: 'wss://rep.example/p2p',
@@ -1345,13 +1342,13 @@ describe('the node configuration', function() {
 		});
 		const node = localNodeConfig(config, { storageDriver: new MemoryLedgerStorage(), kv: null, log: new lib.Log() });
 		expect(node.endpoints).toEqual({ api: 'https://rep.example/api', p2p: 'wss://rep.example/p2p' });
-		expect(node.p2p).toEqual({ useHTTPRepublish: true, allowPrivatePeerEndpoints: false });
+		expect(node.p2p).toEqual({ allowPrivatePeerEndpoints: false });
 		expect(node.manualPeers?.map(function(peer): string | undefined {
 			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
 				return(undefined);
 			}
 			return(formatManualPeer(peer));
-		})).toEqual([`${PEER}|websocket`]);
+		})).toEqual([`${PEER}|http`]);
 	});
 
 	test('carries the endpoints the node bootstraps from, and keeps its cursors in memory when it keeps nothing else in a store', function() {
@@ -1374,7 +1371,7 @@ describe('the node configuration', function() {
 		expect(node.networkAlias).toBe('test');
 		expect('endpoints' in node).toBe(false);
 		expect(node.stats.kv).toBeNull();
-		// Without a store of its own the switch keeps its peers in memory [Keeta TS] index.js:76377-76382.
-		expect(node.p2p).toEqual({ useHTTPRepublish: false, allowPrivatePeerEndpoints: false });
+		// Without a store of its own the switch keeps its peers in memory [Keeta TS] index.js:75361.
+		expect(node.p2p).toEqual({ allowPrivatePeerEndpoints: false });
 	});
 });

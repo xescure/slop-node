@@ -9,7 +9,7 @@ import { request, useLocalNodes } from '../testing/local-node.js';
 import { createDatabase } from '../testing/postgres.js';
 import { interceptQueries, serverError } from '../testing/query-faults.js';
 import { captureUnhandledRejections } from '../testing/unhandled-rejections.js';
-import { KVInternals } from '../upstream/internals.js';
+import { KVInternals, P2PInternals } from '../upstream/internals.js';
 import { NODE_VERSION } from '../version.js';
 import { logUnhandledRejections, noteRejectionsHandledLate } from './background-failures.js';
 import type { LocalNode } from './local.js';
@@ -30,8 +30,12 @@ const MANUAL_PEER: P2PPeer = {
 /** The error the store raises for every write of a check-in. */
 const CHECK_IN_REFUSED = 'the store refuses check-ins';
 
-/** A store in memory whose every write of a manual peer's check-in fails. */
+/** A store in memory, keeping the switch's arenas for values with a TTL, whose every write of a manual peer's check-in fails. */
 class RefusingCheckIns extends KVInternals.KVStorageProviderMemory {
+	constructor() {
+		super({ ttlArenas: P2PInternals.P2P_TTL_ARENAS });
+	}
+
 	override set(arena: string, key: string, value: JSONSerializable | undefined, options?: KVSetOptionsType): Promise<void> {
 		if (arena === CHECK_IN_ARENA) {
 			return(Promise.reject(new Error(CHECK_IN_REFUSED)));
@@ -49,23 +53,28 @@ const IMMEDIATE_RETRIES: KVRetryPolicy = {
 
 const nodes = useLocalNodes();
 
-/** Runs the node with the manual peer, so that the switch checks in with it at once [Keeta TS] index.js:76702-76732. */
+/** Runs the node with the manual peer, so that the switch checks in with it at once [Keeta TS] index.js:75561-75569. */
 async function runWithManualPeer(node: LocalNode): Promise<void> {
 	node.config.manualPeers = [MANUAL_PEER];
 	await node.run();
 }
 
 describe('a manual peer\'s check-in whose write fails', function() {
-	test('is, as upstream starts it, a rejection that nothing handles', async function() {
+	/* The switch catches a failed check-in and logs it at DEBUG [Keeta TS] index.js:75561-75569. */
+	test('is handled by the switch, which logs it, so that no rejection reaches the process', async function() {
 		const rejections = captureUnhandledRejections();
 		const created = await nodes.create({ p2p: { kv: new RefusingCheckIns() } });
-		onTestFinished(noteRejectionsHandledLate(created.node.log));
-		const rejected = rejections.next();
 
 		await runWithManualPeer(created.node);
+		await created.node.switch.wait();
+		await created.node.log.sync();
 
-		expect(await rejected).toEqual(expect.objectContaining({ message: CHECK_IN_REFUSED }));
-		// The switch handles the check-in once stopping waits for it [Keeta TS] index.js:76760-76767.
+		expect(rejections.reasons).toEqual([]);
+		expect(created.logs.some(function(entry): boolean {
+			return(entry.level === 'DEBUG' && entry.args.some(function(argument): boolean {
+				return(argument instanceof Error && argument.message === CHECK_IN_REFUSED);
+			}));
+		})).toBe(true);
 		await created.node.stop();
 	});
 
@@ -101,14 +110,18 @@ describe('a manual peer\'s check-in whose write fails', function() {
 		await created.node.stop();
 	});
 
-	test('is logged at ERROR under an error ID once the node serves, and the node carries on serving', async function() {
+});
+
+describe('a rejection that nothing handles while the node serves', function() {
+	test('is logged at ERROR under an error ID, and the node carries on serving', async function() {
 		const rejections = captureUnhandledRejections();
-		const created = await nodes.create({ p2p: { kv: new RefusingCheckIns() } });
+		const created = await nodes.create();
 		onTestFinished(noteRejectionsHandledLate(created.node.log));
 		onTestFinished(logUnhandledRejections(created.node.log));
 		const rejected = rejections.next();
 
-		await runWithManualPeer(created.node);
+		await created.node.run();
+		void Promise.reject(new Error('background work failed'));
 		const reason = await rejected;
 		await created.node.log.sync();
 

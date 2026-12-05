@@ -1,5 +1,4 @@
 import { createServer } from 'node:net';
-import { readFileSync } from 'node:fs';
 import { inspect } from 'node:util';
 import { describe, expect, test, vi } from 'vitest';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -29,8 +28,6 @@ const LOOPBACK = '127.0.0.1';
 
 const SECRET = 'postgres://slop:hunter2@db.invalid/ledger';
 
-const PEER_CAPTURE = new URL('../../conformance/api/mainnet/node-peers.json', import.meta.url);
-
 const nodes = useLocalNodes();
 
 function documentRoute(path: string): DocumentRoute {
@@ -49,34 +46,35 @@ function field(body: unknown, name: string): unknown {
 	return(body[name]);
 }
 
-type CapturedPeer = {
+type AdvertisedPeer = {
 	kind: number;
 	key: string;
 	endpoints: { api: string; p2p: string };
 	preferUpdates: string;
 	signature: string;
+	network: string;
 };
 
-/** The first peer a live representative listed, exactly as it served it. */
-function capturedPeer(): CapturedPeer {
-	const capture: unknown = JSON.parse(readFileSync(PEER_CAPTURE, 'utf8'));
-	const peers = field(field(capture, 'body'), 'peers');
-	if (!Array.isArray(peers)) {
-		throw(new Error('the capture lists no peers'));
-	}
-	const peer: unknown = peers[0];
+/**
+ * A representative's peer record as it advertises itself: one of another test
+ * network, on the same network ID, as its node serves it.
+ */
+async function advertisedPeer(): Promise<AdvertisedPeer> {
+	const other = await nodes.start({ representativeWeights: [1000n, 1000n], representative: 1 });
+	const peer: unknown = await other.node.switch.getOutgoingGreetingInfo();
+	await other.node.stop();
 	const kind = field(peer, 'kind');
 	const key = field(peer, 'key');
 	const endpoints = field(peer, 'endpoints');
 	const preferUpdates = field(peer, 'preferUpdates');
 	const signature = field(peer, 'signature');
+	const network = field(peer, 'network');
 	const api = field(endpoints, 'api');
 	const p2p = field(endpoints, 'p2p');
-	if (typeof kind !== 'number' || typeof key !== 'string' || typeof preferUpdates !== 'string' || typeof signature !== 'string' || typeof api !== 'string' || typeof p2p !== 'string') {
-		throw(new Error('the first captured peer is not a signed representative'));
+	if (typeof kind !== 'number' || typeof key !== 'string' || typeof preferUpdates !== 'string' || typeof signature !== 'string' || typeof network !== 'string' || typeof api !== 'string' || typeof p2p !== 'string') {
+		throw(new Error('the advertisement is not a signed representative\'s'));
 	}
-	expect(Object.keys(peer ?? {}).sort()).toEqual(['endpoints', 'key', 'kind', 'preferUpdates', 'signature']);
-	return({ kind, key, endpoints: { api, p2p }, preferUpdates, signature });
+	return({ kind, key, endpoints: { api, p2p }, preferUpdates, signature, network });
 }
 
 const NODE_GROUP = ['/node/version', '/node/stats', '/node/peers', '/node/ledger/checksum', '/node/ledger/clearstats'] as const;
@@ -117,7 +115,7 @@ describe('the node group', function() {
 
 	test('a peer is listed as the representative advertised itself', async function() {
 		const running = await nodes.start();
-		const peer = capturedPeer();
+		const peer = await advertisedPeer();
 		await running.node.switch.config.kv.set('knownPeers', peer.key, peer);
 		await running.node.switch.config.kv.set('lastSeenPeers', peer.key, String(Date.now()));
 		const answer = await request(running, '/node/peers');

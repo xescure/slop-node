@@ -13,11 +13,13 @@ const LOG_SOURCE = 'P2P';
 export const PEER_SOCKETS_FULL_STATUS = 503;
 
 /**
- * The node's "/p2p" WebSocket server. Each socket a peer opens is attached to
- * the switch as the switch's own dialer attaches the sockets it opens
- * [Keeta TS] index.js:76096, 76103-76133, with frames bounded as the dialer
- * bounds them [Keeta TS] index.js:75510, 76028-76034, and at most
- * maxSockets of them open at once.
+ * The node's "/p2p" WebSocket server. Each socket a listener opens is
+ * attached to the switch with the switch's own class for inbound sockets
+ * [Keeta TS] index.js:80173-80203, with frames bounded as the switch bounds
+ * them [Keeta TS] index.js:80025, and at most maxSockets of them open at
+ * once. The switch takes only a participant's first greeting with a filter
+ * on one, and closes the socket on anything else
+ * [Keeta TS] index.js:76344-76367, 76376-76381.
  * [node-lite] adapted from LocalNode.run.
  */
 export class PeerServer {
@@ -51,8 +53,8 @@ export class PeerServer {
 	 * switch has let go of it, which the node waits for as it stops. A socket
 	 * that closes before its greeting is unregistered by the switch before the
 	 * switch has registered it, which it then does
-	 * [Keeta TS] index.js:76113-76118, 76826-76849; SwitchConnections
-	 * unregisters it once registered, as it does the sockets the switch dials.
+	 * [Keeta TS] index.js:80183-80188, 75996-76029; SwitchConnections
+	 * unregisters it once registered.
 	 */
 	#attach(socket: BundledWebSocket, request: http.IncomingMessage): void {
 		void P2PInternals.P2PWebSocket.connectToSwitch(socket, transportHostOf(this.#switch), request.socket).catch((error: unknown): void => {

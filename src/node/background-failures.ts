@@ -9,12 +9,12 @@ export type Uninstall = () => void;
 /**
  * Until uninstalled, logs each promise rejection that nothing handles at
  * ERROR, in full, under a new error ID, instead of letting it end the
- * process. Upstream's switch starts work it handles only later, if ever: a
- * manual peer's check-in, at once and then on a timer
- * [Keeta TS] index.js:76702-76732, 76760-76767, and the rest of a broadcast
- * once one peer has the message [Keeta TS] index.js:76983-76985, 77484.
- * A storage failure in that work would otherwise stop a representative that
- * is serving, and restarting it would not make the storage healthier.
+ * process. Upstream's switch handles the work it starts in the background,
+ * such as a manual peer's check-in [Keeta TS] index.js:75561-75569 and the
+ * rest of a broadcast [Keeta TS] index.js:77364-77373, but anything it or
+ * the node leaves unhandled, such as a storage failure in work nothing
+ * awaits, would otherwise stop a representative that is serving, and
+ * restarting it would not make the storage healthier.
  */
 export function logUnhandledRejections(log: Logger): Uninstall {
 	const handle = function(reason: unknown): void {
@@ -29,9 +29,8 @@ export function logUnhandledRejections(log: Logger): Uninstall {
 
 /**
  * Until uninstalled, notes at DEBUG a rejection handled after it was
- * reported unhandled, as the switch handles its work once it waits for it
- * [Keeta TS] index.js:76760-76767, where Node.js would print a warning on
- * the console.
+ * reported unhandled, as a promise may be handled once something waits for
+ * it, where Node.js would print a warning on the console.
  */
 export function noteRejectionsHandledLate(log: Logger): Uninstall {
 	const note = function(): void {

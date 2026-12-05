@@ -21,7 +21,7 @@ import { watchOpenHandles } from '../testing/open-handles.js';
 import { NODE_ENVIRONMENT, RECEIVER, useSDKNodes } from '../testing/sdk.js';
 import type { ServingNode, StorageUnderTest } from '../testing/sdk.js';
 import { P2PInternals } from '../upstream/internals.js';
-import type { LedgerWriteMode } from './config.js';
+import type { Environment, LedgerWriteMode } from './config.js';
 import type { LocalNode } from './local.js';
 import { MESSAGE_SETTLE_MILLISECONDS, SwitchMessages } from './messages.js';
 import { DEFAULT_PEER_LIMITS } from './peer-limits.js';
@@ -171,7 +171,7 @@ async function nextHandled(node: LocalNode, type: string): Promise<boolean> {
 	return(answer);
 }
 
-/** Resolves once the node has recorded a peer as known, which the switch does once it has reached one it dialed [Keeta TS] index.js:77812. */
+/** Resolves once the node has recorded a peer as known, which the switch does once it has reached one it dialed [Keeta TS] index.js:79437. */
 function nextKnownPeer(node: LocalNode): Promise<void> {
 	const kv = node.switch.config.kv;
 	const set = kv.set.bind(kv);
@@ -187,7 +187,7 @@ function nextKnownPeer(node: LocalNode): Promise<void> {
 
 /**
  * The records the node keeps of potential peers from now on, one for each
- * greeting of a representative the switch handles and may use [Keeta TS] index.js:78426-78433, 77720.
+ * greeting of a representative the switch handles and may use [Keeta TS] index.js:76190, 79365.
  */
 function recordedPotentialPeers(node: LocalNode): unknown[] {
 	const kv = node.switch.config.kv;
@@ -268,7 +268,7 @@ async function advertisementOfAnotherAccount(node: LocalNode): Promise<JSONSeria
 	return({ ...genuine, key: keyOf(STRANGER) });
 }
 
-/** The node's advertisement naming a key that is no account's, which the advertisement parser throws on [Keeta TS] index.js:75692. */
+/** The node's advertisement naming a key that is no account's, which the advertisement parser refuses [Keeta TS] index.js:78849-78855. */
 async function advertisementOfNoAccount(node: LocalNode): Promise<JSONSerializableObject> {
 	const genuine = await node.switch.getOutgoingGreetingInfo();
 	return({ ...genuine, key: 'keeta_no_account' });
@@ -292,7 +292,7 @@ async function advertisementWithUnsignedFields(node: LocalNode): Promise<JSONSer
 	return({ ...genuine, filter: keyOf(STRANGER), unsigned: 'unsigned', endpoints: { ...endpointsOf(node), unsigned: 'unsigned' } });
 }
 
-/** A peer passed on, as a representative passes on each peer it knows on a WebSocket [Keeta TS] index.js:78279-78295. */
+/** A peer passed on, as a representative passes on each peer it knows on a WebSocket [Keeta TS] index.js:75942-75958. */
 function peerMessage(id: string, advertisement: JSONSerializableObject, ttl: number): string {
 	return(JSON.stringify({ id, peer: advertisement, ttl }));
 }
@@ -305,7 +305,7 @@ async function filteringGreetingMessage(node: LocalNode): Promise<string> {
 
 /** A representative of another network, whose key the pair's nodes do not know. */
 async function startStranger(): Promise<RunningLocalNode> {
-	return(await nodes.start({ representativeWeights: [1000n, 1000n, 1000n], representative: 2, p2p: { useHTTPRepublish: true } }));
+	return(await nodes.start({ representativeWeights: [1000n, 1000n, 1000n], representative: 2 }));
 }
 
 async function strangersGreeting(): Promise<JSONSerializableObject> {
@@ -316,7 +316,7 @@ async function secondsGreeting(pair: Pair): Promise<JSONSerializableObject> {
 	return(await pair.second.node.switch.getOutgoingGreetingInfo());
 }
 
-/** A test message the switch would pass on [Keeta TS] index.js:78675-78678. */
+/** A test message, asking to be passed on, which the switch answers without passing on [Keeta TS] index.js:76485-76488. */
 function relayedTestMessage(): Promise<string> {
 	return(Promise.resolve(JSON.stringify({ id: 'test', test: 'hello', ttl: 5 })));
 }
@@ -325,7 +325,7 @@ function unknownMessage(): Promise<string> {
 	return(Promise.resolve(JSON.stringify({ id: 'unknown', unknown: 'hello', ttl: 0 })));
 }
 
-/** A message the switch's parser throws on, as it reads a field of a JSON null [Keeta TS] index.js:76877-76878. */
+/** A message the switch's parser refuses, JSON null being no object [Keeta TS] index.js:80347-80349. */
 function nullMessage(): Promise<string> {
 	return(Promise.resolve('null'));
 }
@@ -354,7 +354,7 @@ async function chainedStaples(network: TestNetwork, amounts: readonly bigint[]):
 	return(staples);
 }
 
-/** Resolves once the node's switch has kept a staple from a peer whose filter it does not pass [Keeta TS] index.js:77059-77064. */
+/** Resolves once the node's switch has kept a staple from a peer whose filter it does not pass [Keeta TS] index.js:76642-76648. */
 function nextFiltered(node: LocalNode): Promise<void> {
 	const increment = node.stats.incr.bind(node.stats);
 	return(new Promise<void>(function(resolve) {
@@ -367,7 +367,7 @@ function nextFiltered(node: LocalNode): Promise<void> {
 	}));
 }
 
-/** The switch sends its messages as text frames [Keeta TS] index.js:76193. */
+/** The switch sends its messages as text frames [Keeta TS] index.js:80301. */
 function typeOfFrame(data: unknown): string | undefined {
 	if (typeof data !== 'string') {
 		return(undefined);
@@ -397,7 +397,7 @@ function nextReceived(socket: WebSocket, type: string): Promise<void> {
 /**
  * Resolves once the switch has registered that many more connections, which
  * for an inbound one lasts until its greeting is handled
- * [Keeta TS] index.js:76103-76133, 76806-76850.
+ * [Keeta TS] index.js:80178-80203, 75976-76030.
  */
 function connectionsRegistered(node: LocalNode, count: number): Promise<void> {
 	const register = node.switch.registerConnection.bind(node.switch);
@@ -502,7 +502,7 @@ type HeldStaples = {
 
 /**
  * Holds every staple the switch hands the node, inside the switch's handling
- * of the message [Keeta TS] index.js:78716-78728, 74510-74516, until released.
+ * of the message [Keeta TS] index.js:76507-76519, 74510-74516, until released.
  */
 function holdStaplesInNode(node: LocalNode): HeldStaples {
 	const handle = node.recvMessageFromPeer.bind(node);
@@ -630,9 +630,9 @@ describe('peers over the /p2p WebSocket', function() {
 
 	/*
 	 * The switch registers a socket that closes before its greeting only after
-	 * unregistering it [Keeta TS] index.js:76113-76118, 76826-76849; were it to
+	 * unregistering it [Keeta TS] index.js:80183-80188, 75996-76029; were it to
 	 * keep the connection, the timer that idles its connections out would stay
-	 * until it let go of its last [Keeta TS] index.js:76844-76848, 76861-76866.
+	 * until it let go of its last [Keeta TS] index.js:76025-76029, 76041-76046.
 	 */
 	test('lets go of a socket that closes before its greeting once the switch has taken it', async function() {
 		// Read-only, the node starts no bootstrap, whose timer would stay too, and can hold no genesis.
@@ -687,15 +687,22 @@ describe('peers over the /p2p WebSocket', function() {
 		});
 	});
 
-	test('refuses a frame over 16 MiB, and hands one of exactly 16 MiB to the switch', async function() {
+	/*
+	 * The switch refuses any message on a WebSocket but a participant's first
+	 * greeting with a filter, and closes the socket
+	 * [Keeta TS] index.js:76344-76367, 76376-76381.
+	 */
+	test('refuses a frame over 16 MiB, and hands one of exactly 16 MiB to the switch, which refuses it and closes the socket', async function() {
 		const { second } = await startPair();
-		const socket = await rawPeerSocket(second.node);
+		const atBoundSocket = await rawPeerSocket(second.node);
 		const atBound = nextHandled(second.node, 'test');
+		const closedAtBound = closed(atBoundSocket);
 
-		socket.send(testMessageOfLength(P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES));
-		// The connection has not greeted, so the switch takes the message but does not act on it.
+		atBoundSocket.send(testMessageOfLength(P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES));
 		expect(await atBound).toBe(false);
+		await closedAtBound;
 
+		const socket = await rawPeerSocket(second.node);
 		const handle = vi.spyOn(second.node.switch, 'recvMessageFromPeer');
 		handle.mockClear();
 		const closing = closed(socket);
@@ -704,16 +711,17 @@ describe('peers over the /p2p WebSocket', function() {
 		expect(handle).not.toHaveBeenCalled();
 	});
 
-	test('makes an unverified peer of a greeting with a genuine advertisement, whoever sends it', async function() {
+	test('refuses a representative\'s greeting with a genuine advertisement, closing the socket and keeping no peer', async function() {
 		const { first, second } = await startPair();
 		const socket = await rawPeerSocket(second.node);
 		const greeted = nextHandled(second.node, 'greeting');
+		const closing = closed(socket);
 
 		socket.send(JSON.stringify({ id: 'genuine-greeting', greeting: await first.node.switch.getOutgoingGreetingInfo(), ttl: 0 }));
 
-		await greeted;
-		expect(representativeKeys(await second.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(representativeOf(first, 0))]);
-		socket.close();
+		expect(await greeted).toBe(false);
+		await closing;
+		expect(await second.node.switch.peers({ includeUnverified: true })).toEqual([]);
 	});
 
 	test.each([
@@ -784,7 +792,7 @@ describe.each(BOUNDS_CASES)('the bounds on peers, with $name,', function({ optio
 	});
 
 	test('refuse a message posted over HTTP while the switch handles the limit of them, handing it nothing', async function() {
-		const { first, second } = await startPair({ ...options, p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair(options);
 		const greeting = await first.node.switch.getOutgoingGreetingInfo();
 		const held = holdMessages(second.node);
 		const post = function(id: string): Promise<unknown> {
@@ -808,7 +816,7 @@ describe.each(BOUNDS_CASES)('the bounds on peers, with $name,', function({ optio
 
 describe('peers over HTTP republish', function() {
 	test('a greeting of a representative is accepted, as the API document describes the answer', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const greeted = nextHandled(second.node, 'greeting');
 		const greeting = await first.node.switch.getOutgoingGreetingInfo();
 
@@ -827,7 +835,7 @@ describe('peers over HTTP republish', function() {
 	 * node's greeting arrives.
 	 */
 	test('lets two nodes dial each other at once, each answering the other\'s greeting while its own dial is pending', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const firstPeer = await peerRecordOf(first.node);
 		const secondPeer = await peerRecordOf(second.node);
 		const known = Promise.all([nextKnownPeer(first.node), nextKnownPeer(second.node)]);
@@ -845,7 +853,7 @@ describe('peers over HTTP republish', function() {
 		{ forgery: 'an advertisement for an account without its key', advertise: advertisementOfAnotherAccount },
 		{ forgery: 'an advertisement naming a key that is no account', advertise: advertisementOfNoAccount }
 	])('refuses a message whose greeting is $forgery, and never makes a peer of it', async function({ advertise }) {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const handle = vi.spyOn(second.node.switch, 'recvMessageFromPeer');
 		const message = peerMessage('forged', await second.node.switch.getOutgoingGreetingInfo(), 0);
 
@@ -859,7 +867,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('takes from a replayed greeting only what its signature covers, so a filter in it does not keep staples from that representative', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		// The node's own connection to the representative has the name a filter in its greeting would be kept under.
 		await dial(first.node, second.node);
 		const recorded = recordedPotentialPeers(first.node);
@@ -881,7 +889,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('handles a representative\'s greeting once, whatever fields its signature does not cover are added to it', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const recorded = recordedPotentialPeers(second.node);
 		const messages = trackedMessages(second.node);
 		const [plain, withUnsignedFields] = await chainedStaples(first.network, [10n, 20n]);
@@ -898,7 +906,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('handles the greeting of each representative that posts to it', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const stranger = await startStranger();
 		const recorded = recordedPotentialPeers(second.node);
 		const messages = trackedMessages(second.node);
@@ -913,7 +921,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('handles the staples one representative posts in the order they arrive, while the node still answers its greeting', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		// A peer the node knows, which handling the sender's greeting sends the sender.
 		await dial(second.node, first.node);
 		const send = second.node.switch.sendMessage.bind(second.node.switch);
@@ -956,7 +964,7 @@ describe('peers over HTTP republish', function() {
 		{ sender: 'its own key', greetingOf: strangersGreeting },
 		{ sender: 'the replayed greeting of the representative', greetingOf: secondsGreeting }
 	])('answers a greeting as the message from a sender greeting with $sender with the peers it knows, and takes only the greeting its signature covers, so a filter in it does not keep staples from that representative', async function({ greetingOf }) {
-		const pair = await startPair({ p2p: { useHTTPRepublish: true } });
+		const pair = await startPair({});
 		const { first, second } = pair;
 		// The node's own connection to the representative has the name a filter in its greeting would be kept under.
 		await dial(first.node, second.node);
@@ -979,14 +987,14 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test.each([
-		{ refused: 'a test message, which the switch passes on to every peer', message: relayedTestMessage },
+		{ refused: 'a test message, which no node sends', message: relayedTestMessage },
 		{ refused: 'a message of a type the node does not act on', message: unknownMessage },
-		{ refused: 'a peer to pass on to every peer', message: relayedPeerMessage },
+		{ refused: 'a peer asking to be passed on, which no representative sends', message: relayedPeerMessage },
 		{ refused: 'a peer whose advertisement was altered after signing', message: alteredPeerMessage },
 		{ refused: 'a peer that is no representative', message: listenerPeerMessage },
 		{ refused: 'a message the switch cannot read', message: nullMessage }
 	])('refuses $refused', async function({ message }) {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const delivered = deliveredTypes(second.node);
 		const messages = trackedMessages(second.node);
 
@@ -998,7 +1006,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('keeps a peer passed on with only what its signature covers', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const stranger = await startStranger();
 		const genuine = await stranger.node.switch.getOutgoingGreetingInfo();
 		const messages = trackedMessages(second.node);
@@ -1012,7 +1020,7 @@ describe('peers over HTTP republish', function() {
 	});
 
 	test('refuses a message that is no peer-to-peer message, and still takes the sender\'s greeting', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const delivered = deliveredTypes(second.node);
 		const messages = trackedMessages(second.node);
 
@@ -1032,9 +1040,21 @@ async function startConfigured(network: string, mode: LedgerWriteMode, storage: 
 	return(await sdkNodes.start(await sdkNodes.environmentFor(storage, { KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: mode, KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: allowPrivate })));
 }
 
-/** A representative of the local network, posting over HTTP, whose genuine greeting the node under test is sent. */
-async function senderGreeting(): Promise<JSONSerializableObject> {
-	const sender = await sdkNodes.start({ ...NODE_ENVIRONMENT, KEETANET_LOCAL_NODE_SEED_INDEX: '1', KEETANET_LOCAL_NODE_PREFER_UPDATES: 'http' });
+/** A sender on the network under test is the node's own representative; on another it only relays, as no-voting is open on every network. */
+function senderNetwork(network: string): Environment {
+	if (network === 'local') {
+		return({});
+	}
+	return({ KEETANET_LOCAL_NODE_NETWORK: network, KEETANET_LOCAL_NODE_LEDGER_WRITE_MODE: 'no-voting' });
+}
+
+/**
+ * The genuine greeting of a representative of that network, posting over
+ * HTTP, which a node on another refuses [Keeta TS] index.js:78785-78790.
+ */
+async function senderGreeting(network = 'local'): Promise<JSONSerializableObject> {
+	const onNetwork = senderNetwork(network);
+	const sender = await sdkNodes.start({ ...NODE_ENVIRONMENT, ...onNetwork, KEETANET_LOCAL_NODE_SEED_INDEX: '1', KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: String(network !== 'main') });
 	return(await sender.node.switch.getOutgoingGreetingInfo());
 }
 
@@ -1094,7 +1114,7 @@ describe('a node configured from its environment', function() {
 		{ network: 'staging', mode: 'no-voting', storage: 'memory' }
 	] as const)('serves peers over /p2p and HTTP on $network in $mode mode, which the network is open to', async function({ network, mode, storage }) {
 		const serving = await startConfigured(network, mode, storage);
-		const greeting = await senderGreeting();
+		const greeting = await senderGreeting(network);
 		const socket = new WebSocket(p2pEndpointOf(serving.node));
 		await opened(socket);
 		socket.close();
@@ -1110,13 +1130,13 @@ describe('a node configured from its environment', function() {
 
 	/*
 	 * On the main network the switch keeps a peer only at an https and wss
-	 * endpoint on port 443 at a public address [Keeta TS] index.js:77628-77646,
+	 * endpoint on port 443 at a public address [Keeta TS] index.js:79205-79245,
 	 * 86978-87041, and its address policy cannot be lifted there
-	 * [Keeta TS] index.js:76386-76389.
+	 * [Keeta TS] index.js:75444-75447.
 	 */
 	test('serves peers over /p2p and HTTP on main in no-voting mode, but keeps none at a loopback address', async function() {
 		const serving = await startConfigured('main', 'no-voting');
-		const greeting = await senderGreeting();
+		const greeting = await senderGreeting('main');
 		const socket = new WebSocket(p2pEndpointOf(serving.node));
 		await opened(socket);
 		socket.close();
@@ -1188,11 +1208,8 @@ describe('a node configured to mirror main', function() {
 });
 
 describe.each(driversUnderTest)('two representatives on the $name driver', function(driver) {
-	test.each([
-		{ transport: 'the WebSocket', useHTTPRepublish: false },
-		{ transport: 'HTTP republish', useHTTPRepublish: true }
-	])('apply on one a staple added on the other, sent over $transport', async function({ useHTTPRepublish }) {
-		const { first, second } = await startPair({ driver, p2p: { useHTTPRepublish } });
+	test('apply on one a staple added on the other, sent over HTTP', async function() {
+		const { first, second } = await startPair({ driver });
 		const greeted = nextHandled(second.node, 'greeting');
 		await dial(first.node, second.node);
 		await greeted;
@@ -1211,8 +1228,8 @@ describe.each(driversUnderTest)('two representatives on the $name driver', funct
 describe('stopping', function() {
 	/*
 	 * A WebSocket hands each message to the switch without waiting for it
-	 * [Keeta TS] index.js:76151-76158, and the switch writes the node's
-	 * statistics once it is done [Keeta TS] index.js:76934-76936, so a node
+	 * [Keeta TS] index.js:80222-80229, and the switch writes the node's
+	 * statistics once it is done [Keeta TS] index.js:76319-76321, so a node
 	 * that stopped meanwhile would have them written to a closed store.
 	 */
 	test.each(driversUnderTest)('waits for a staple a peer sent over the WebSocket until the node has handled it, on $name', async function(driver) {
@@ -1255,7 +1272,7 @@ describe('stopping', function() {
 
 	/*
 	 * A node passes on a staple it has added, dialing the peers it is not
-	 * connected to [Keeta TS] index.js:74596-74599, 77297-77478, so a staple
+	 * connected to [Keeta TS] index.js:74596-74599, 77139-77334, so a staple
 	 * still being handled as the node stops dials after its connections were
 	 * closed.
 	 */
@@ -1303,7 +1320,7 @@ describe('stopping', function() {
 	});
 
 	test('logs a message posted over HTTP that the node fails to handle, rather than leaving the failure to end the process', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		const greeting = await first.node.switch.getOutgoingGreetingInfo();
 		const failure = new Error('the switch failed to handle the message');
 		vi.spyOn(second.node.switch, 'recvMessageFromPeer').mockRejectedValue(failure);
@@ -1343,7 +1360,7 @@ describe('stopping', function() {
 	});
 
 	test('waits for a message posted over HTTP until the switch has handled it', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		await dial(first.node, second.node);
 		const receiver = requireAt(first.network.users, 1);
 		const { arrived, release } = holdStaplesInNode(second.node);
@@ -1364,7 +1381,7 @@ describe('stopping', function() {
 	});
 
 	test('stops waiting for the messages posted over HTTP after the same bound, and says so', async function() {
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish: true } });
+		const { first, second } = await startPair({});
 		await dial(first.node, second.node);
 		const messages = trackedMessages(second.node);
 		const { arrived, release } = holdStaplesInNode(second.node);
@@ -1389,12 +1406,9 @@ describe('stopping', function() {
 		release();
 	});
 
-	test.each([
-		{ transport: 'the WebSocket', useHTTPRepublish: false },
-		{ transport: 'HTTP republish', useHTTPRepublish: true }
-	])('leaves no server, socket or timer of two nodes peering over $transport', async function({ useHTTPRepublish }) {
+	test('leaves no server, socket or timer of two nodes peering over HTTP', async function() {
 		const handles = watchOpenHandles();
-		const { first, second } = await startPair({ p2p: { useHTTPRepublish } });
+		const { first, second } = await startPair();
 		await dial(first.node, second.node);
 		await dial(second.node, first.node);
 		const applied = nextHandled(second.node, 'add');

@@ -8,7 +8,7 @@ function recordNothing(): void {
  * Makes the timing record no section of work, for a node that lives as long
  * as its process. A request's timing is read from the copy of the node the
  * request runs on, which upstream builds with a timing of its own
- * [Keeta TS] index.js:74368-74369; a long-lived node's is never read, yet
+ * [Keeta TS] index.js:74414-74416; a long-lived node's is never read, yet
  * every transaction of the work it does itself, catching up, its garbage
  * collection, messages from peers, a replay, would add sections to it until
  * the process ends [Keeta TS] index.js:72262-72274, 73197, 73239,

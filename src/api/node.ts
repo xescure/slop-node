@@ -18,24 +18,29 @@ const lib = KeetaNet.lib;
 type PeerEndpoints = { readonly p2p: string; readonly api: string };
 
 /**
- * A peer as a node writes it out [Keeta TS] index.js:75735-75766: a
+ * A peer as a node writes it out [Keeta TS] index.js:78923-78954: a
  * representative with its key, endpoints, preferred update channel and either
  * its signature in base64 or a certificate, or a participant with only its
  * kind.
  */
+type AdvertisedRecord = { kind: NodeKind.REPRESENTATIVE; key: string; endpoints: PeerEndpoints; preferUpdates: 'http' | 'websocket'; network?: string };
+
 type PeerRecord =
-	| { kind: NodeKind.REPRESENTATIVE; key: string; endpoints: PeerEndpoints; preferUpdates: 'http' | 'websocket'; signature: string }
-	| { kind: NodeKind.REPRESENTATIVE; key: string; endpoints: PeerEndpoints; preferUpdates: 'http' | 'websocket'; certificate: null }
+	| AdvertisedRecord & { signature: string }
+	| AdvertisedRecord & { certificate: null }
 	| { kind: NodeKind.PARTICIPANT };
 
 /** A peer as the node lists it, a representative with how it answers [Keeta TS] api/node.d.ts. */
 type ListedPeer = PeerRecord & { reachability?: P2PPeerReachability };
 
-/** [Keeta TS] index.js:75735-75766 */
+/** [Keeta TS] index.js:78923-78954 */
 function peerRecord(peer: P2PPeer): PeerRecord {
 	switch (peer.kind) {
 		case lib.Node.Kind.REPRESENTATIVE: {
-			const advertised = { kind: peer.kind, key: peer.key.publicKeyString.get(), endpoints: peer.endpoints, preferUpdates: peer.preferUpdates };
+			const advertised: AdvertisedRecord = { kind: peer.kind, key: peer.key.publicKeyString.get(), endpoints: peer.endpoints, preferUpdates: peer.preferUpdates };
+			if (peer.network !== undefined) {
+				advertised.network = peer.network.toString();
+			}
 			if ('certificate' in peer) {
 				return({ ...advertised, certificate: peer.certificate });
 			}
@@ -57,9 +62,9 @@ type PeersResult = { peers: ListedPeer[] };
 /**
  * The peers the switch counts as current: eligible, validated, recently
  * seen, and never this node itself, as the switch lists them by default
- * [Keeta TS] index.js:76583-76685, each representative with how it answers,
+ * [Keeta TS] index.js:75222-75229, 79576-79670, each representative with how it answers,
  * from the peer monitor's view or else this node's own attempts
- * [Keeta TS] index.js:76494-76531.
+ * [Keeta TS] index.js:78128-78165.
  * [node-lite] adapted from getPeers.
  */
 async function getPeers(request: APIRequest): Promise<PeersResult> {
@@ -109,10 +114,11 @@ function getVersion(): Promise<DeclaredResult<DeclaredNodeGroup['version']['GET'
 /**
  * Adds a staple of blocks and the votes that confirm them to the ledger, and
  * passes on to peers the staples that adding it created; publish says
- * whether the staple sent was among them [Keeta TS] index.js:74504-74527,
+ * whether the staple sent was among them [Keeta TS] index.js:74506-74509,
  * 60722-60736. The staple is first claimed as a message the switch has
- * seen, so copies other representatives pass on while it is added are
- * dropped rather than added beside it [Keeta TS] index.js:74455-74503.
+ * seen, so a copy another representative passes on while it is added waits
+ * for it rather than being added beside it
+ * [Keeta TS] index.js:74497-74499, 74629-74711, 76942-76976.
  * [node-lite] adapted from publishVoteStaple.
  */
 async function publishVoteStaple(request: APIRequest, body: unknown): Promise<DeclaredResult<DeclaredNodeGroup['publish']['POST']>> {

@@ -581,8 +581,8 @@ connection outlives the connection. The entries are:
   the entry it is given, and markings that are set again before anything
   reads them.
 
-- src/api/p2p.ts:80:6-80:17 ConditionalExpression "false" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:76882-76893, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
-- src/api/p2p.ts:80:19-82:3 BlockStatement "{}" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:76882-76893, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
+- src/api/p2p.ts:80:6-80:17 ConditionalExpression "false" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:80340-80370, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
+- src/api/p2p.ts:80:19-82:3 BlockStatement "{}" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:80340-80370, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
 - src/api/p2p.ts:89:9-89:34 ConditionalExpression "true" equivalent: an absent TTL is not at least 1, so the message is not relayed either way.
 - src/node/config.ts:137:3-138:30 ConditionalExpression "default:" equivalent: the default of a switch that has handled every write mode is unreachable.
 - src/node/config.ts:599:3-600:22 ConditionalExpression "case 'local':" equivalent: a local selection falling through to the case of the known networks names no alias, which no public network matches, so it still names none.
@@ -596,9 +596,9 @@ connection outlives the connection. The entries are:
 - src/node/config.ts:1221:66-1221:90 ConditionalExpression "false" equivalent: a local selection let through has no alias, whose rule is none, so it is not one that votes with peers and is still not refused.
 - src/node/config.ts:1221:83-1221:90 StringLiteral "\"\"" equivalent: no selection is of the kind "", so a local one is let through, and having no alias, whose rule is none, is still not refused.
 - src/node/connections.ts:21:4-21:22 OptionalChaining "resolvePromise()" equivalent: a promise's executor runs as the promise is built, so the resolver is always set by the time it is called.
-- src/node/connections.ts:80:9-80:26 ConditionalExpression "true" equivalent: closing a connection already aborted only marks it aborted again and closes a socket that is already closing [Keeta TS] index.js:76206-76214, which does nothing.
+- src/node/connections.ts:80:9-80:26 ConditionalExpression "true" equivalent: closing a connection already aborted only marks it aborted again and closes a socket that is already closing [Keeta TS] index.js:80314-80322, which does nothing.
 - src/node/connections.ts:105:7-105:28 ConditionalExpression "true" equivalent: for a connection already tracked, the connection is not among those released, and #track answers its entry as it is.
-- src/node/connections.ts:106:8-106:38 ConditionalExpression "true" equivalent: the switch registers a WebSocket connection as it attaches it, on a socket already open [Keeta TS] index.js:76070-76083, 76119-76130, so a connection being unregistered is tracked or released, and one that is neither, which the original would track, never reaches here.
+- src/node/connections.ts:106:8-106:38 ConditionalExpression "true" equivalent: the switch registers a WebSocket connection as it attaches it, on a socket already open [Keeta TS] index.js:75710-75729, 80189-80200, so a connection being unregistered is tracked or released, and one that is neither, which the original would track, never reaches here.
 - src/node/connections.ts:124:3-124:37 CallExpression ";" equivalent: whether a connection is released is read only while it is not tracked, and it stops being tracked only as it is marked released again.
 - src/node/connections.ts:128:20-128:25 BooleanLiteral "true" equivalent: a registration marks its connection to be unregistered as it ends, and nothing reads the mark before: #settle returns while a registration is in flight, and #unregister, the only other caller of #track, never reaches it (see the entry for line 106).
 - src/node/peer-store.ts:59:44-59:175 ObjectLiteral "{}" equivalent: the loop below sets the count of every arena of PEER_ARENAS, so no starting zero is ever read.

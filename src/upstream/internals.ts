@@ -188,7 +188,7 @@ if (missingSwitchMethods.length > 0) {
  * Replaces, on this switch alone, the methods by which it takes and lets go
  * of connections with those the wrapper builds around its own; every caller,
  * upstream's connections included, then goes through them
- * [Keeta TS] index.js:76113-76131, 78540.
+ * [Keeta TS] index.js:80183-80201, 76306.
  */
 export function wrapSwitchConnections(p2pSwitch: P2PSwitch, wrap: (upstream: SwitchConnectionMethods) => SwitchConnectionMethods): void {
 	const wrapped = wrap({
@@ -202,7 +202,7 @@ export function wrapSwitchConnections(p2pSwitch: P2PSwitch, wrap: (upstream: Swi
 /**
  * Replaces, on this switch alone, the method by which it takes a message
  * with the one the wrapper builds around its own; a WebSocket hands it
- * every message [Keeta TS] index.js:76151-76158, as the route peers post
+ * every message [Keeta TS] index.js:80222-80229, as the route peers post
  * messages to does.
  */
 export function wrapSwitchReceive(p2pSwitch: P2PSwitch, wrap: (upstream: SwitchReceiveMethod) => SwitchReceiveMethod): void {

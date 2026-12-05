@@ -89,8 +89,6 @@ function isAddressInUse(error: unknown): boolean {
 /** More staples than any cluster holds, so that one read lists them all. */
 const STAPLE_LIMIT = 1000;
 
-export type PreferUpdates = 'websocket' | 'http';
-
 /** What a representative charges for each block it votes on, and who is paid. */
 export type RepresentativeFee =
 	| { readonly kind: 'free' }
@@ -100,7 +98,6 @@ export type ClusterOptions = {
 	readonly storage: StorageUnderTest;
 	/** The voting weight delegated to each representative, which is also how many there are. */
 	readonly weights: readonly bigint[];
-	readonly preferUpdates?: PreferUpdates;
 	/** What each representative charges, by index; nothing unless given. */
 	readonly fees?: readonly RepresentativeFee[];
 };
@@ -168,10 +165,6 @@ function feeEnvironment(fee: RepresentativeFee): Environment {
 		default:
 			return(assertNever(fee));
 	}
-}
-
-function preferUpdatesOf(options: ClusterOptions): PreferUpdates {
-	return(options.preferUpdates ?? 'websocket');
 }
 
 function listening(server: Server, port: number): Promise<void> {
@@ -564,7 +557,6 @@ export class Cluster {
 			KEETANET_LOCAL_NODE_SEED_INDEX: String(index),
 			KEETANET_INITIAL_TRUSTED_ACCOUNT: trustedRoot.publicKeyString.get(),
 			KEETANET_LOCAL_NODE_LISTEN_IP: LOOPBACK,
-			KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdatesOf(this.#options),
 			// The members listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted.
 			KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true',
 			...extra
@@ -600,7 +592,7 @@ export class Cluster {
 	/*
 	 * Each node was given the earlier nodes when it started. The switch keeps a
 	 * peer it was dialed by as unverified, and knows only the peers it dialed
-	 * itself [Keeta TS] index.js:78394-78466, 77810-77813, so each earlier node
+	 * itself [Keeta TS] index.js:76190, 79417-79449, so each earlier node
 	 * dials the later ones too, in the form the setting takes and as the node
 	 * dials the peers it was configured with.
 	 */

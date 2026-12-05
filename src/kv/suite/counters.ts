@@ -2,7 +2,7 @@ import type { KVStorageProviderAPI } from '@keetanetwork/keetanet-client/lib/kv/
 import { describe, expect, test } from 'vitest';
 import { advanceClock, freezeClock } from '../../testing/network.js';
 import { assertNever } from '../../util/assert-never.js';
-import { START_MOMENT, useStores } from './support.js';
+import { EXPIRING_ARENA, START_MOMENT, useStores } from './support.js';
 import type { KVProviderUnderTest, KVStoreSharing } from './types.js';
 import type { StoreFactory } from './support.js';
 
@@ -66,22 +66,22 @@ export function defineCounterCases(provider: KVProviderUnderTest): void {
 		test('incr keeps the expiry of an unexpired counter', async function() {
 			freezeClock(START_MOMENT);
 			const store = await openStore();
-			await store.set('stats', 'window', 5, { ttl: TTL });
+			await store.set(EXPIRING_ARENA, 'window', 5, { ttl: TTL });
 
-			expect(await store.incr('stats', 'window', 1)).toBe(6n);
+			expect(await store.incr(EXPIRING_ARENA, 'window', 1)).toBe(6n);
 			advanceClock(TTL + 1);
-			expect(await store.get('stats', 'window')).toBeUndefined();
+			expect(await store.get(EXPIRING_ARENA, 'window')).toBeUndefined();
 		});
 
 		test('incr counts an expired counter from zero and drops its expiry', async function() {
 			freezeClock(START_MOMENT);
 			const store = await openStore();
-			await store.set('stats', 'window', 5, { ttl: TTL });
+			await store.set(EXPIRING_ARENA, 'window', 5, { ttl: TTL });
 			advanceClock(TTL + 1);
 
-			expect(await store.incr('stats', 'window', 2)).toBe(2n);
+			expect(await store.incr(EXPIRING_ARENA, 'window', 2)).toBe(2n);
 			advanceClock(TTL * 10);
-			expect(await store.get('stats', 'window')).toBe(2);
+			expect(await store.get(EXPIRING_ARENA, 'window')).toBe(2);
 		});
 
 		test('concurrent increments on one store sum exactly', async function() {

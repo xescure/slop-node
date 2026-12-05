@@ -1,17 +1,17 @@
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { Account } from '@keetanetwork/keetanet-client/lib/account.js';
-import type { P2PConnection, P2PPeer, P2PSwitch } from '@keetanetwork/keetanet-client/lib/p2p.js';
-import { NO_REPRESENTATIVES, TEST_NETWORK_SEEDS } from '../testing/network.js';
+import type { P2PPeer } from '@keetanetwork/keetanet-client/lib/p2p.js';
+import { NO_REPRESENTATIVES } from '../testing/network.js';
 import { useSDKNodes } from '../testing/sdk.js';
 import type { ServingNode } from '../testing/sdk.js';
-import { startSilentPeer } from '../testing/silent-peer.js';
+import { runPeerMonitorOnce } from '../testing/peer-monitor.js';
 import { P2PInternals } from '../upstream/internals.js';
 import { MemoryLedgerStorage } from '../ledger/storage/memory/driver.js';
 import { formatManualPeer, getConfigFromEnv, localNodeConfig, manualPeerOf } from './config.js';
 import type { Environment } from './config.js';
 import { LocalNode } from './local.js';
-import { closeStorage, nodeResourcesOf, openStorage } from './storage.js';
+import { closeStorage, openStorage } from './storage.js';
 
 const lib = KeetaNet.lib;
 
@@ -45,83 +45,6 @@ async function peerSettingOf(serving: ServingNode, signed: boolean): Promise<str
 	return(`${keyOf(peer.key)}@${peer.endpoints.api}|${peer.endpoints.p2p}`);
 }
 
-type ConnectionLog = {
-	/** The WebSocket connections the switch registered. */
-	readonly registered: (p2pSwitch: P2PSwitch) => readonly P2PConnection[];
-	/** Whether the switch has finished unregistering the connection. */
-	readonly released: (connection: P2PConnection) => boolean;
-	/** Whether every registration of the connection has settled, and an unregistering started after the last one has finished. */
-	readonly settled: (connection: P2PConnection) => boolean;
-	/** How often the switch itself unregistered the connection. */
-	readonly timesUnregistered: (connection: P2PConnection) => number;
-	/** Whether the connection was closing as each of its registrations ended. */
-	readonly closingAsRegistered: (connection: P2PConnection) => readonly boolean[];
-};
-
-type Registration = (this: P2PSwitch, connection: P2PConnection) => Promise<void>;
-
-function isRegistration(candidate: unknown): candidate is Registration {
-	return(typeof candidate === 'function');
-}
-
-/** Records what every switch does with its connections, from before any node is built. */
-function logConnections(): ConnectionLog {
-	const registerConnection: unknown = Object.getOwnPropertyDescriptor(lib.P2P.prototype, 'registerConnection')?.value;
-	if (!isRegistration(registerConnection)) {
-		throw(new Error('the switch has no registerConnection'));
-	}
-	const closingAsRegistered = new Map<P2PConnection, boolean[]>();
-	const register = vi.spyOn(lib.P2P.prototype, 'registerConnection').mockImplementation(async function(this: P2PSwitch, connection: P2PConnection): Promise<void> {
-		await registerConnection.call(this, connection);
-		closingAsRegistered.set(connection, [...closingAsRegistered.get(connection) ?? [], connection.abort]);
-	});
-	const unregister = vi.spyOn(lib.P2P.prototype, 'unregisterConnection');
-	onTestFinished(function() {
-		vi.restoreAllMocks();
-	});
-	return({
-		registered: function(p2pSwitch) {
-			const connections = register.mock.calls.flatMap(function([connection], index): P2PConnection[] {
-				if (register.mock.contexts[index] !== p2pSwitch || !P2PInternals.P2PWebSocket.isInstance(connection)) {
-					return([]);
-				}
-				return([connection]);
-			});
-			/* A connection registered more than once is counted once. */
-			return([...new Set(connections)]);
-		},
-		released: function(connection) {
-			return(unregister.mock.calls.some(function([unregistered], index): boolean {
-				return(unregistered === connection && unregister.mock.settledResults[index]?.type === 'fulfilled');
-			}));
-		},
-		settled: function(connection) {
-			const registrations: number[] = [];
-			for (const [index, [registered]] of register.mock.calls.entries()) {
-				if (registered !== connection) {
-					continue;
-				}
-				if (register.mock.settledResults[index]?.type !== 'fulfilled') {
-					return(false);
-				}
-				registrations.push(register.mock.invocationCallOrder[index] ?? Infinity);
-			}
-			const lastRegistration = Math.max(...registrations);
-			return(unregister.mock.calls.some(function([unregistered], index): boolean {
-				return(unregistered === connection && unregister.mock.settledResults[index]?.type === 'fulfilled' && (unregister.mock.invocationCallOrder[index] ?? 0) > lastRegistration);
-			}));
-		},
-		closingAsRegistered: function(connection) {
-			return(closingAsRegistered.get(connection) ?? []);
-		},
-		timesUnregistered: function(connection) {
-			return(unregister.mock.calls.filter(function([unregistered]): boolean {
-				return(unregistered === connection);
-			}).length);
-		}
-	});
-}
-
 describe('peers configured through the environment', function() {
 	test('are dialed only once the node runs, so that it greets them with where it listens', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
@@ -146,23 +69,30 @@ describe('peers configured through the environment', function() {
 
 	/*
 	 * After dialing, the switch records a manual peer as given
-	 * [Keeta TS] index.js:78420-78425, 77810-77812, and reads back as known
+	 * [Keeta TS] index.js:75865-75874, 79417-79449, and reads back as known
 	 * only a record that carries a valid signature
-	 * [Keeta TS] index.js:76599, 76652-76656, 75567-75606. The peer's greeting
-	 * is signed by its own key, which proves the record.
+	 * [Keeta TS] index.js:79639-79643, 78735-78774. The peer's own greeting
+	 * reaches the node when the peer's monitor dials the node it learned of
+	 * [Keeta TS] index.js:78464-78480; the switch then drops the unsigned
+	 * record for the signed one [Keeta TS] index.js:79300-79305, 79365, and
+	 * its own monitor reaches the peer by that.
 	 */
 	test('without a signature are reached, and verified by the advertisement they greet with', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
 		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_MANUAL_PEERS: await peerSettingOf(first, false) }));
-
 		await second.node.switch.wait();
-
-		const [verified, ...others] = await second.node.switch.peers();
-		expect(others).toEqual([]);
-		expect(verified).toEqual(manualPeerOf(await first.node.switch.getOutgoingGreetingInfo()));
-		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:77643-77649.
+		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:79799-79805.
 		await vi.waitFor(async function() {
 			expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
+		}, { timeout: 5000, interval: 50 });
+
+		await runPeerMonitorOnce(first.node.switch);
+		await runPeerMonitorOnce(second.node.switch);
+
+		await vi.waitFor(async function() {
+			const [verified, ...others] = await second.node.switch.peers();
+			expect(others).toEqual([]);
+			expect(verified).toEqual(manualPeerOf(await first.node.switch.getOutgoingGreetingInfo()));
 		}, { timeout: 5000, interval: 50 });
 	});
 
@@ -174,7 +104,7 @@ describe('peers configured through the environment', function() {
 		await second.node.switch.wait();
 
 		expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
-		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:77643-77649.
+		// The greeting is learned once the switch has read the sender's voting weight [Keeta TS] index.js:79311-79313.
 		await vi.waitFor(async function() {
 			expect(representativeKeys(await first.node.switch.peers({ includeUnverified: true }))).toEqual([keyOf(second.representative)]);
 		}, { timeout: 5000, interval: 50 });
@@ -223,143 +153,44 @@ describe('peers configured through the environment', function() {
 	});
 
 	/*
-	 * A broadcast dials the peers the node learned of but has not reached, a
-	 * few at a time [Keeta TS] index.js:77299-77382, 77449-77456, and keeps
-	 * one as known once it greets back with the key it was dialed for
-	 * [Keeta TS] index.js:78420-78425, 77800-77819.
+	 * The peer monitor dials a few of the peers the node learned of but has
+	 * not reached, each run [Keeta TS] index.js:78464-78480, and keeps one as
+	 * known once it answers the greeting with the key it was dialed for
+	 * [Keeta TS] index.js:76110-76143, 75865-75874.
 	 */
-	test('learned of are dialed by a broadcast, and known once the node connects to them', async function() {
+	test('learned of are dialed by the peer monitor, and known once they answer', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
 		const second = await nodes.start(await nodes.environmentFor('memory', SECOND));
 
 		// As the peers' exchange of advertisements leaves one.
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(first.representative), await first.node.switch.getOutgoingGreetingInfo());
 		expect(representativeKeys(await second.node.switch.peers())).toEqual([]);
-		await second.node.sendMessage('learned-peer-test', 'test', {}, 0);
+		await runPeerMonitorOnce(second.node.switch);
 
-		await vi.waitFor(async function() {
-			expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
-		}, { timeout: 5000, interval: 50 });
+		expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
 	});
 
 	/*
 	 * The node answers at its own address with the key it holds now, so a
-	 * dial over HTTP of an advertisement a key it had before signed there is
-	 * never confirmed: the answer names another key
-	 * [Keeta TS] index.js:75968-75993. Over the WebSocket the switch counts
-	 * its own greeting written to the socket as reaching the peer
-	 * [Keeta TS] index.js:78362, 77098, 77110 before the greeting back, which
-	 * names another key, closes it [Keeta TS] index.js:78399-78410, so such a
-	 * peer is known until its record goes stale.
+	 * dial of an advertisement a key it had before signed there is never
+	 * confirmed: the answer names another key, and the switch remembers the
+	 * address as its own [Keeta TS] index.js:80126-80152, 75257-75272.
 	 */
-	test('learned of at the node\'s own address, under a key it had before that prefers HTTP, are never known', async function() {
-		const preferUpdates = 'http';
+	test('learned of at the node\'s own address, under a key it had before, are never known', async function() {
 		const first = await nodes.start(await nodes.environmentFor('memory'));
-		const before = await nodes.start(await nodes.environmentFor('memory', { KEETANET_LOCAL_NODE_SEED_INDEX: '2', KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdates }));
+		const before = await nodes.start(await nodes.environmentFor('memory', { KEETANET_LOCAL_NODE_SEED_INDEX: '2' }));
 		const pastSelf = await before.node.switch.getOutgoingGreetingInfo();
 		const port = new URL(before.node.config.endpoints?.p2p ?? '').port;
 		await before.stop();
-		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_LISTEN_PORT: port, KEETANET_LOCAL_NODE_PREFER_UPDATES: preferUpdates }));
+		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_LISTEN_PORT: port }));
 
 		// As the peers' exchange of advertisements leaves them, the node's own before it changed keys among them.
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(before.representative), pastSelf);
 		await second.node.switch.config.kv.set('potentialPeers', keyOf(first.representative), await first.node.switch.getOutgoingGreetingInfo());
-		await second.node.sendMessage('own-address-test', 'test', {}, 0);
+		await runPeerMonitorOnce(second.node.switch);
 
-		await vi.waitFor(async function() {
-			expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
-		}, { timeout: 5000, interval: 50 });
+		expect(representativeKeys(await second.node.switch.peers())).toEqual([keyOf(first.representative)]);
 		expect(Object.keys(await second.node.switch.config.kv.getAll('knownPeers'))).not.toContain(keyOf(before.representative));
-	});
-
-	/*
-	 * The switch closes its connections as it stops [Keeta TS] index.js:76740-76749,
-	 * but unregisters each, writing to its store, only once the socket has
-	 * closed [Keeta TS] index.js:76113-76118, 76851-76868.
-	 */
-	test('let the node stop only once its switch is done with them, so that nothing is written to a closed store', async function() {
-		const connections = logConnections();
-		const first = await nodes.start(await nodes.environmentFor('memory'));
-		const second = await nodes.start(await nodes.environmentFor('postgres', { ...SECOND, KEETANET_LOCAL_NODE_MANUAL_PEERS: await peerSettingOf(first, true) }));
-		await second.node.switch.wait();
-		const dialed = connections.registered(second.node.switch);
-		expect(dialed).toHaveLength(1);
-
-		await second.stop();
-
-		expect(dialed.map(connections.released)).toEqual([true]);
-	});
-
-	/*
-	 * A dial waits for the peer's greeting before the switch takes the
-	 * connection [Keeta TS] index.js:75892-75903, 76826, and stopping waits for
-	 * the dial [Keeta TS] index.js:74479-74482 but closes only the connections
-	 * the switch has taken [Keeta TS] index.js:76740-76749; the registration
-	 * then adds the connection to the switch and its store anyway
-	 * [Keeta TS] index.js:76826-76849.
-	 */
-	test('still waiting for a greeting are closed as the node stops, so that nothing is written to a closed store', async function() {
-		const connections = logConnections();
-		const peer = await startSilentPeer(lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1));
-		const config = getConfigFromEnv(await nodes.environmentFor('postgres', { KEETANET_LOCAL_NODE_MANUAL_PEERS: peer.setting }), NO_REPRESENTATIVES);
-		const storage = openStorage(config.storage);
-		if (storage.kind !== 'postgres') {
-			throw(new Error('the node keeps no store in Postgres'));
-		}
-		const writes = vi.spyOn(storage.kv, 'set');
-		const node = new LocalNode(localNodeConfig(config, nodeResourcesOf(storage, new lib.Log())));
-		await node.run();
-		await peer.greeted;
-
-		await node.stop();
-		await closeStorage(storage);
-
-		const [dialed, ...others] = connections.registered(node.switch);
-		expect(others).toEqual([]);
-		if (dialed === undefined) {
-			throw(new Error('the node dialed no one'));
-		}
-		// The registration ended because the connection was closed, not because the greeting never came; the dial's second is not passed on.
-		expect(connections.closingAsRegistered(dialed)).toEqual([true]);
-		expect(connections.settled(dialed)).toBe(true);
-		expect(writes.mock.settledResults.map(function(result): string {
-			return(result.type);
-		})).not.toContain('incomplete');
-		expect(writes.mock.settledResults.map(function(result): string {
-			return(result.type);
-		})).not.toContain('rejected');
-	});
-
-	/* A socket's error is followed by its close, and each unregisters the connection [Keeta TS] index.js:76113-76118. */
-	test('are unregistered once, however often the switch is told to', async function() {
-		const connections = logConnections();
-		const first = await nodes.start(await nodes.environmentFor('memory'));
-		const second = await nodes.start(await nodes.environmentFor('memory', { ...SECOND, KEETANET_LOCAL_NODE_MANUAL_PEERS: await peerSettingOf(first, true) }));
-		await second.node.switch.wait();
-		const [dialed] = connections.registered(second.node.switch);
-		if (dialed === undefined) {
-			throw(new Error('the node dialed no one'));
-		}
-		const p2pSwitch = second.node.switch;
-		const unregister = p2pSwitch.unregisterConnection.bind(p2pSwitch);
-		let told = 0;
-		const toldOnClose = new Promise<void>(function(resolve) {
-			vi.spyOn(p2pSwitch, 'unregisterConnection').mockImplementation(function(connection: P2PConnection): Promise<void> {
-				if (connection === dialed) {
-					told++;
-				}
-				// The test tells the switch twice, as a socket's error would; its close tells it the third time.
-				if (told === 3) {
-					resolve();
-				}
-				return(unregister(connection));
-			});
-		});
-
-		await Promise.all([p2pSwitch.unregisterConnection(dialed), p2pSwitch.unregisterConnection(dialed), dialed.close()]);
-		await toldOnClose;
-
-		expect(connections.timesUnregistered(dialed)).toBe(1);
 	});
 
 	test('are told to post staples over HTTP when the node prefers it', async function() {

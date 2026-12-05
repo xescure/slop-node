@@ -124,7 +124,7 @@ type Attempt<Result> =
 /**
  * Builds upstream's error for a code of its key-value type. The package
  * exports no key-value error class, so the public JSON decoder builds it.
- * [Keeta TS] index.js:68936-68940, 69001-69003, 69028-69033
+ * [Keeta TS] index.js:68936-68940, 69001-69003, 69028-69035
  */
 function createKVError(code: KVErrorCode, message: string): Error {
 	const error = lib.Error.fromJSON({ type: 'KV', code, message });
@@ -177,7 +177,7 @@ function encodeValue(value: JSONSerializable): string {
  *
  * An operation that fails transiently, committing nothing, is attempted
  * again as the retry policy says: the switch writes to the store from timers
- * and from work it does not wait for [Keeta TS] index.js:76702-76732, 76983-76985,
+ * and from work it does not wait for [Keeta TS] index.js:75561-75571, 76923-76927,
  * so a database that is busy or restarting for a moment would otherwise fail
  * work that no caller retries. Any other failure is the operation's.
  */
@@ -198,7 +198,7 @@ export class PostgresKVStorage implements KVStorageProviderAPI {
 	/**
 	 * Stores the value, or removes the key for undefined or null; an
 	 * exclusive create refuses a key that has a live entry
-	 * [Keeta TS] index.js:69508-69526.
+	 * [Keeta TS] index.js:69541-69566.
 	 */
 	async set(arena: string, key: string, value: JSONSerializable | undefined, options?: KVSetOptionsType): Promise<void> {
 		const exclusive = options?.exclusiveCreate ?? false;

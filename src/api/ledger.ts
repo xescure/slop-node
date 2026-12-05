@@ -73,7 +73,7 @@ export const REPRESENTATIVES_MIN_SUCCESS_RATE = 0.8;
  * The representatives the node can name with their endpoints: itself first,
  * then each representative peer it holds a record of and has seen, however
  * long ago and whether or not it has reached the peer itself, with how the
- * peer answers [Keeta TS] index.js:76494-76531.
+ * peer answers [Keeta TS] index.js:78128-78165.
  */
 async function advertisedRepresentatives(request: APIRequest): Promise<AdvertisedRepresentative[]> {
 	const advertised: AdvertisedRepresentative[] = [];

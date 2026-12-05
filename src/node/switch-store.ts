@@ -11,12 +11,13 @@ function ignoreOutcome(): void {
  * The store a switch keeps its peers and the messages it has seen in, which
  * passes every operation to the node's store until the node stops.
  *
- * A broadcast returns once one peer has the message
- * [Keeta TS] index.js:77484, and its sends to the other peers carry on with
- * nothing to wait for them: a send that fails redials the peer
- * [Keeta TS] index.js:77257-77283, records it in the store
- * [Keeta TS] index.js:77800-77819, 78031-78047, and sends again, recording the message
- * without waiting for that write [Keeta TS] index.js:76983-76985. Such work
+ * A broadcast returns once a representative has the message, or its grace
+ * period or deadline passes [Keeta TS] index.js:77336-77350, and its sends to
+ * the other peers carry on, each recording the peer it reached in the store
+ * [Keeta TS] index.js:75865-75874, 79417-79449; the switch waits for them
+ * up to each one's deadline [Keeta TS] index.js:77364-77373, 77390-77427,
+ * 75642-75645, and for all of them only as it stops
+ * [Keeta TS] index.js:75621. Such work
  * can outlive the node, so once the node has stopped, the switch's
  * operations go to a store in memory that is then dropped, and the node's
  * store may be closed as soon as the operations it was already given have
@@ -27,9 +28,15 @@ export class SwitchStore implements KVStorageProviderAPI {
 	readonly #inFlight = new Set<Promise<void>>();
 	#target: KVStorageProviderAPI;
 
+	/** The arenas the store keeps for values with a TTL, as the switch reads them (lib/kv/index.d.ts). */
+	readonly ttlArenas?: ReadonlySet<string>;
+
 	constructor(store: KVStorageProviderAPI) {
 		this.#store = store;
 		this.#target = store;
+		if (store.ttlArenas !== undefined) {
+			this.ttlArenas = store.ttlArenas;
+		}
 	}
 
 	set(arena: string, key: string, value: JSONSerializable | undefined, options?: KVSetOptionsType): Promise<void> {

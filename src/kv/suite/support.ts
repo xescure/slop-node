@@ -4,6 +4,13 @@ import type { KVProviderUnderTest } from './types.js';
 
 export const START_MOMENT: Date = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
 
+/**
+ * The arena the cases write values with a TTL to. A store that keeps such
+ * arenas apart, as upstream's memory store does, is made with it as one
+ * (lib/kv/index.d.ts, KVStorageProviderConfigTTLArenas).
+ */
+export const EXPIRING_ARENA = 'expiring';
+
 export type StoreFactory = () => Promise<KVStorageProviderAPI>;
 
 /*

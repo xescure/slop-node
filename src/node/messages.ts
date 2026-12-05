@@ -14,8 +14,8 @@ const NOT_TAKEN: Receipt = { accepted: false, type: null };
 /**
  * How long stopping waits for the messages the switch is handling: handling
  * one can wait on the node's own messages to peers, each of which may take
- * 10 seconds over HTTP [Keeta TS] index.js:76428, 75468 and has no time limit
- * on a WebSocket [Keeta TS] index.js:76186-76205, so a peer that never
+ * 10 seconds over HTTP [Keeta TS] index.js:75473, 75167 and has no time limit
+ * on a WebSocket [Keeta TS] index.js:80294-80313, so a peer that never
  * answers could otherwise keep the node from stopping.
  */
 export const MESSAGE_SETTLE_MILLISECONDS = 5000;
@@ -23,8 +23,8 @@ export const MESSAGE_SETTLE_MILLISECONDS = 5000;
 /**
  * The messages a switch is handling. A WebSocket hands each one to the switch
  * without waiting for it, and a failure then has no one to catch it
- * [Keeta TS] index.js:76151-76158; handling one adds to the ledger and writes
- * the node's statistics last [Keeta TS] index.js:76934-76936, 74528-74554. So
+ * [Keeta TS] index.js:80222-80229; handling one adds to the ledger and writes
+ * the node's statistics last [Keeta TS] index.js:76319-76321, 74510-74606. So
  * the node waits for them before its storage closes, and a failure is logged
  * and answered as a message not taken, rather than ending the process.
  */
@@ -48,11 +48,11 @@ export class SwitchMessages {
 	}
 
 	/**
-	 * Waits as settled does, then refuses every message until opened again:
-	 * a socket the switch dials after the node stopped, with work nothing
-	 * waits for [Keeta TS] index.js:77257-77283, 77484, still delivers what
-	 * the peer sends before it closes, and handling a message writes the
-	 * node's statistics [Keeta TS] index.js:76934-76936.
+	 * Waits as settled does, then refuses every message until opened again,
+	 * as the switch does once it stops [Keeta TS] index.js:75765-75768: a
+	 * listener's socket still delivers what it sends before it closes, and
+	 * handling a message writes the node's statistics
+	 * [Keeta TS] index.js:76319-76321.
 	 */
 	async closed(): Promise<void> {
 		await this.settled();
