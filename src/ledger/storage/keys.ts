@@ -94,13 +94,13 @@ export function toBlockHashKey(hash: BlockHash): BlockHashKey {
 	return(hash.toString());
 }
 
-/** [Keeta TS] index.js:85846-85863 */
+/** [Keeta TS] index.js:87642-87659 */
 export function toStapleKey(blocksHash: VoteBlockHash): StapleKey {
 	// The brand marks the canonical uppercase hex of the blocks hash.
 	return(blocksHash.toString() as StapleKey);
 }
 
-/** [Keeta TS] index.js:86289-86290 */
+/** [Keeta TS] index.js:88085-88086 */
 export function toVoteKey(vote: Pick<Vote, '$uid'>): VoteKey {
 	// The brand marks upstream's own issuer-and-serial identity string.
 	return(vote.$uid as VoteKey);
@@ -116,7 +116,7 @@ export function toCertificateHashKey(hash: CertificateHash): CertificateHashKey 
 
 /**
  * The same spelling upstream uses to key effects by principal.
- * [Keeta TS] index.js:70775-70790
+ * [Keeta TS] index.js:70815-70830
  */
 export function toPrincipalKey(principal: ACLRow['principal']): PrincipalKey {
 	if (KeetaNet.lib.Account.isInstance(principal)) {
@@ -131,7 +131,7 @@ export function toPrincipalKey(principal: ACLRow['principal']): PrincipalKey {
 /**
  * An ACL without a target covers the whole entity, which upstream records as
  * the entity being its own target.
- * [Keeta TS] index.js:69739-69762
+ * [Keeta TS] index.js:69779-69802
  */
 export function toACLScopeKey(entity: GenericAccount, target: GenericAccount | undefined): ACLScopeKey {
 	const resolvedTarget = target ?? entity;

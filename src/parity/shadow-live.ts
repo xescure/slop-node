@@ -122,7 +122,7 @@ export function sampledForInformation(blocksHash: string, every: number): boolea
  * The offline ledger lives in the follower's cluster, where a serializable
  * transaction left open holds back what Postgres may forget of every
  * other, so that the follower's own transactions fail as conflicts; upstream's
- * default runs one for minutes [Keeta TS] index.js:70630-70639.
+ * default runs one for minutes [Keeta TS] index.js:70670-70679.
  */
 export const SHADOW_GC_SLICE_MILLISECONDS = 2000;
 
@@ -163,7 +163,7 @@ function keyOf(staple: VoteStaple): string {
 	return(staple.blocksHash.toString());
 }
 
-/** The ledger's refusal of a staple whose blocks it holds already [Keeta TS] index.js:70461-70465. */
+/** The ledger's refusal of a staple whose blocks it holds already [Keeta TS] index.js:70501-70505. */
 function isAlreadyHeld(error: unknown): boolean {
 	return(lib.Error.isInstance(error) && error.code === 'LEDGER_BLOCK_ALREADY_EXISTS');
 }
@@ -172,7 +172,7 @@ function isAlreadyHeld(error: unknown): boolean {
  * Applies the follower's staples to the offline ledger as its ledger
  * accepted them: through the storage's adjust, as the ledger's add does
  * once the votes are weighed, without weighing them again
- * [Keeta TS] index.js:72222-72236, 70495-70507. The follower's list holds
+ * [Keeta TS] index.js:72262-72276, 70535-70547. The follower's list holds
  * only staples its ledger accepted, each at the place it applied it, and a
  * staple it applied by a replay of the staples deferred behind another,
  * which weighs nothing, was weighed as it arrived, under the weights of an
@@ -616,7 +616,7 @@ export async function runShadowVotes(run: ShadowRun): Promise<ShadowRunState> {
 			}
 			/*
 			 * The node's log keeps every entry, with the values it names, until
-			 * the node syncs [Keeta TS] index.js:74100-74126, 74436-74442, and
+			 * the node syncs [Keeta TS] index.js:74140-74166, 74483-74489, and
 			 * nothing else syncs an offline node, so its log would otherwise
 			 * hold every warning of the whole replay.
 			 */
@@ -639,7 +639,7 @@ export async function runShadowVotes(run: ShadowRun): Promise<ShadowRunState> {
 	} finally {
 		/*
 		 * Stopping flushes the node's statistics and closes its switch,
-		 * which never had a peer [Keeta TS] index.js:74432-74442.
+		 * which never had a peer [Keeta TS] index.js:74479-74489.
 		 */
 		await node.stop();
 	}

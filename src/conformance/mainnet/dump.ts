@@ -236,7 +236,7 @@ async function headRecords(reader: LedgerReader, accounts: readonly GenericAccou
  * Storage cannot list idempotent keys, so each key is one that an applied
  * block carries, looked up on the main ledger under the block's account as
  * the ledger keys it.
- * [Keeta TS] index.js:71746-71756, 72541-72546
+ * [Keeta TS] index.js:71786-71796, 72581-72586
  */
 async function idempotentRecords(reader: LedgerReader, staples: readonly VoteStaple[]): Promise<IdempotentRecord[]> {
 	const records: IdempotentRecord[] = [];

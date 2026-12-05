@@ -7,6 +7,7 @@ import type { IdempotentKey } from '@keetanetwork/keetanet-client/lib/ledger/ind
 import type { P2PHttpConnection as HTTPConnectionClass, P2PPeerFromJSO, P2PPeerToJSO, P2PSwitch, P2PWebSocket } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { StatsPending as StatsPendingClass } from '@keetanetwork/keetanet-client/lib/stats.js';
 import type { checkPeerEndpoints } from '@keetanetwork/keetanet-client/lib/utils/peer-endpoint.js';
+import type { P2PTransportHost } from '@keetanetwork/keetanet-client/lib/p2p/transport.js';
 
 export type LedgerInternalsAPI = {
 	readonly LedgerStorageBase: typeof LedgerStorageBase;
@@ -91,6 +92,7 @@ export type P2PInternalsAPI = {
 	readonly P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: number;
 	readonly WebSocketServer: BundledWebSocketServerConstructor;
 	readonly checkPeerEndpoints: typeof checkPeerEndpoints;
+	readonly P2P_TTL_ARENAS: readonly string[];
 };
 
 const requiredP2PInternals = {
@@ -100,7 +102,8 @@ const requiredP2PInternals = {
 	P2PPeerToJSO: true,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: true,
 	WebSocketServer: true,
-	checkPeerEndpoints: true
+	checkPeerEndpoints: true,
+	P2P_TTL_ARENAS: true
 } satisfies Record<keyof P2PInternalsAPI, true>;
 
 // The published package exports only the switch; patches/ adds its connection classes, the "ws" it bundles and its peer address check to lib.
@@ -131,8 +134,36 @@ export const P2PInternals: P2PInternalsAPI = {
 	P2PPeerToJSO: KeetaNet.lib.P2PInternals.P2PPeerToJSO,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: KeetaNet.lib.P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES,
 	WebSocketServer: exposedWebSocketServer,
-	checkPeerEndpoints: KeetaNet.lib.P2PInternals.checkPeerEndpoints
+	checkPeerEndpoints: KeetaNet.lib.P2PInternals.checkPeerEndpoints,
+	P2P_TTL_ARENAS: KeetaNet.lib.P2PInternals.P2P_TTL_ARENAS
 };
+
+export type { P2PTransportHost };
+
+/** The members of the switch its connection classes call, which its typings leave out as internal. */
+const TRANSPORT_HOST_METHODS = ['_countPeerFailure', '_postToPeer', '_ownKeyString', '_recordSelfEndpoint', '_webSocketPingInterval', '_connectionAlive', 'registerConnection', 'unregisterConnection', 'recvMessageFromPeer'] as const satisfies readonly (keyof P2PTransportHost)[];
+
+function isTransportHost(candidate: P2PSwitch): candidate is P2PSwitch & P2PTransportHost {
+	const log: unknown = Reflect.get(candidate, '_log');
+	if (typeof log !== 'object' || log === null) {
+		return(false);
+	}
+	return(TRANSPORT_HOST_METHODS.every(function(name): boolean {
+		return(typeof Reflect.get(candidate, name) === 'function');
+	}));
+}
+
+/**
+ * The switch as its connection classes take it: the switch is the host
+ * they serve, but its typings leave out the members they call, so the
+ * switch is checked to have them.
+ */
+export function transportHostOf(p2pSwitch: P2PSwitch): P2PTransportHost {
+	if (!isTransportHost(p2pSwitch)) {
+		throw(new Error('the switch no longer has the members its connection classes call'));
+	}
+	return(p2pSwitch);
+}
 
 /** How a switch takes and lets go of its connections; both are public in lib/p2p.d.ts. */
 export type SwitchConnectionMethods = Pick<P2PSwitch, 'registerConnection' | 'unregisterConnection'>;
@@ -157,7 +188,7 @@ if (missingSwitchMethods.length > 0) {
  * Replaces, on this switch alone, the methods by which it takes and lets go
  * of connections with those the wrapper builds around its own; every caller,
  * upstream's connections included, then goes through them
- * [Keeta TS] index.js:76113-76131, 78540.
+ * [Keeta TS] index.js:80183-80201, 76306.
  */
 export function wrapSwitchConnections(p2pSwitch: P2PSwitch, wrap: (upstream: SwitchConnectionMethods) => SwitchConnectionMethods): void {
 	const wrapped = wrap({
@@ -171,7 +202,7 @@ export function wrapSwitchConnections(p2pSwitch: P2PSwitch, wrap: (upstream: Swi
 /**
  * Replaces, on this switch alone, the method by which it takes a message
  * with the one the wrapper builds around its own; a WebSocket hands it
- * every message [Keeta TS] index.js:76151-76158, as the route peers post
+ * every message [Keeta TS] index.js:80222-80229, as the route peers post
  * messages to does.
  */
 export function wrapSwitchReceive(p2pSwitch: P2PSwitch, wrap: (upstream: SwitchReceiveMethod) => SwitchReceiveMethod): void {
@@ -187,7 +218,7 @@ function isStatsPendingConstructor(candidate: unknown): candidate is typeof Stat
  * Every storage transaction carries upstream's own pending-statistics
  * accumulator, which Stats.merge consumes on commit. The package exports only
  * its subclass Stats, so the class is reached as that export's parent.
- * [Keeta TS] index.js:79382-79430, 71777-71785
+ * [Keeta TS] index.js:81003-81051, 71817-71825
  */
 const statsParent: unknown = Object.getPrototypeOf(KeetaNet.lib.Stats);
 if (!isStatsPendingConstructor(statsParent)) {

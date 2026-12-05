@@ -123,7 +123,7 @@ const VOTING_RULES: { readonly [Network in Networks]: VotingRule<Network> } = {
 	staging: 'alone'
 };
 
-/** The write mode a node votes and quotes in; in any other it does neither [Keeta TS] index.js:71847-71849, 73032-73034. */
+/** The write mode a node votes and quotes in; in any other it does neither [Keeta TS] index.js:71887-71889, 73072-73074. */
 type VotingWriteMode = Extract<LedgerWriteMode, 'read-write'>;
 
 function votesIn(mode: LedgerWriteMode): mode is VotingWriteMode {
@@ -323,23 +323,21 @@ export type EnvironmentConfig = {
 	readonly network: NetworkSelection;
 	/** The key the node votes with. */
 	readonly representative: Account;
-	/** Public only, as upstream requires [Keeta TS] index.js:74396-74398. */
+	/** Public only, as upstream requires [Keeta TS] index.js:74443-74445. */
 	readonly initialTrustedAccount: Account;
 	readonly ledgerWriteMode: LedgerWriteMode;
 	readonly log: LogSettings;
 	readonly storage: StorageChoice;
 	readonly listen: ListenAddress;
 	readonly endpoints: AdvertisedEndpoints;
-	/** How the node asks its peers to send it staples. */
-	readonly preferUpdates: P2PUpdateOptions;
 	readonly manualPeers: readonly ManualPeer[];
 	/**
 	 * Whether the switch dials and keeps peers at any scheme, port and
 	 * address, loopback and private networks included, rather than only
 	 * https and wss on port 443 at public addresses, or private ones for
-	 * manual peers [Keeta TS] index.js:85158-85253. Off by default, as
+	 * manual peers [Keeta TS] index.js:86946-87041. Off by default, as
 	 * upstream has it, and refused on the main network, as upstream refuses
-	 * it there [Keeta TS] index.js:76386-76391.
+	 * it there [Keeta TS] index.js:75444-75449.
 	 */
 	readonly allowPrivatePeerEndpoints: boolean;
 	/** The API endpoints of representatives the node bootstraps from without dialing them. */
@@ -348,7 +346,7 @@ export type EnvironmentConfig = {
 	readonly bootstrapMinIntervalMilliseconds: number;
 	readonly peerLimits: PeerLimits;
 	readonly fee: FeePolicy;
-	/** Off by default, as upstream has it [Keeta TS] index.js:71808. */
+	/** Off by default, as upstream has it [Keeta TS] index.js:71848. */
 	readonly enableTokenAdminModifyBalance: boolean;
 	/** Whether the node, once caught up with its peers, fills in the decoded rows of the staples stored before it kept them. */
 	readonly backfillProjection: boolean;
@@ -358,13 +356,17 @@ const DEFAULT_LOG_LEVEL: LogTargetLevel = 'INFO';
 const DEFAULT_LOG_FORMAT: LogFormat = 'text';
 const DEFAULT_LEDGER_WRITE_MODE: LedgerWriteMode = 'read-write';
 const DEFAULT_LISTEN: ListenAddress = { ip: '127.0.0.1', port: 0 };
-/** Upstream's switch republishes over the WebSocket unless told otherwise [Keeta TS] index.js:75463. */
-const DEFAULT_PREFER_UPDATES: P2PUpdateOptions = 'websocket';
+/**
+ * The preference a manual peer is written with when it names none: what every
+ * representative now advertises, though representatives reach each other over
+ * HTTP whatever a record says [Keeta TS] index.js:76084, lib/p2p/registry.d.ts.
+ */
+const DEFAULT_PREFER_UPDATES: P2PUpdateOptions = 'http';
 
 /*
  * Upstream gives network 0 no alias of its own, while a node needs one; the
  * test helpers name it "test" as well. The alias only labels the node's log
- * [Keeta TS] index.js:74425.
+ * [Keeta TS] index.js:74472.
  */
 const LOCAL_NETWORK_ALIAS: Networks = 'test';
 
@@ -394,7 +396,7 @@ const MAX_SEED_INDEX = 0xffffffff;
  * Every key of the fee seed range is derived as the configuration is read,
  * at about half a millisecond each, so the whole 32-bit range would take
  * weeks; this many take about half a second. A vote pays one of them, picked
- * at random [Keeta TS] index.js:73127-73140, so more only spread the fees
+ * at random [Keeta TS] index.js:73167-73180, so more only spread the fees
  * thinner.
  */
 export const MAX_FEE_SEED_ACCOUNTS = 1024;
@@ -530,7 +532,7 @@ function parseLogLevel(text: string): LogTargetLevel {
 	return(level);
 }
 
-/** Matched regardless of case, as upstream matches its own log filter [Keeta TS] index.js:73749-73751. */
+/** Matched regardless of case, as upstream matches its own log filter [Keeta TS] index.js:73789-73791. */
 function parseLogFilter(text: string): RegExp {
 	try {
 		return(new RegExp(text, 'i'));
@@ -801,12 +803,12 @@ const MIN_PEER_FIELDS = 2;
 const MAX_PEER_FIELDS = 4;
 
 /**
- * A peer in the form of upstream's peer record [Keeta TS] index.js:75658-75734.
+ * A peer in the form of upstream's peer record [Keeta TS] index.js:78817-78922.
  * A signature must be the peer's own over what is written with it, as the
- * switch checks one [Keeta TS] index.js:75567-75606; without one the record
+ * switch checks one [Keeta TS] index.js:78735-78784; without one the record
  * carries none, which upstream's typings allow (lib/p2p.d.ts P2PPeerRep).
  */
-function parseManualPeer(entry: string): ManualPeer {
+function parseManualPeer(entry: string, network: bigint): ManualPeer {
 	const variable = 'KEETANET_LOCAL_NODE_MANUAL_PEERS';
 	const at = entry.indexOf('@');
 	const fields = entry.slice(at + 1).split('|');
@@ -829,9 +831,15 @@ function parseManualPeer(entry: string): ManualPeer {
 	const problem: ConfigProblem = { kind: 'peer-signature-invalid', key: key.publicKeyString.get() };
 	let verified: ManualPeer | undefined;
 	try {
-		verified = manualPeerOf({ ...unsigned, key: key.publicKeyString.get(), signature });
+		/*
+		 * A signature of version 1 covers the node's network, which the
+		 * setting leaves out as the node's own; one of version 0 covers no
+		 * network [Keeta TS] index.js:78718-78774.
+		 */
+		const record = { ...unsigned, key: key.publicKeyString.get(), signature };
+		verified = manualPeerOf({ ...record, network: network.toString() }) ?? manualPeerOf(record);
 	} catch (error: unknown) {
-		// Upstream reads the signature as ASN.1 before verifying it, and throws for bytes that are none [Keeta TS] index.js:75576.
+		// Upstream throws only for a record it cannot build, a signature it cannot decode being refused as a wrong one [Keeta TS] index.js:78895-78911.
 		throw(new ConfigError(problem, { cause: error }));
 	}
 	if (verified === undefined) {
@@ -854,7 +862,9 @@ function namedPeers(variable: PeerVariable, entries: readonly string[], network:
 	if (isAutomatic(variable, entries)) {
 		return(knownRepresentatives(variable, network, representatives).map(unsignedPeerOf));
 	}
-	return(entries.map(parseManualPeer));
+	return(entries.map(function(entry): ManualPeer {
+		return(parseManualPeer(entry, network.network));
+	}));
 }
 
 function parseManualPeers(text: string, representative: Account, network: NetworkSelection, representatives: KnownRepresentatives): ManualPeer[] {
@@ -993,7 +1003,7 @@ function parseOnOff(variable: ConfigVariable, text: string): boolean {
 const FEE_SEED_VARIABLES = ['KEETANET_LOCAL_NODE_FEE_SEED', 'KEETANET_LOCAL_NODE_FEE_SEED_MIN_INDEX', 'KEETANET_LOCAL_NODE_FEE_SEED_MAX_INDEX'] as const satisfies readonly ConfigVariable[];
 const FEE_RECIPIENT_VARIABLES = [...FEE_SEED_VARIABLES, 'KEETANET_LOCAL_NODE_FEE_ACCOUNTS', 'KEETANET_LOCAL_NODE_FEE_TOKEN'] as const satisfies readonly ConfigVariable[];
 
-/** Accounts or storage accounts, as upstream pays fees to [Keeta TS] index.js:73127. [node-lite] adapted from getFeeConfigFromEnv. */
+/** Accounts or storage accounts, as upstream pays fees to [Keeta TS] index.js:73167. [node-lite] adapted from getFeeConfigFromEnv. */
 function parseFeeAccountList(text: string): FeeAccount[] {
 	const variable = 'KEETANET_LOCAL_NODE_FEE_ACCOUNTS';
 	const entries = text.split(',').map(function(entry): string {
@@ -1098,8 +1108,8 @@ function readFeePolicy(reader: EnvironmentReader): FeePolicy {
  * A node only following a public network reads it by its bootstrap over
  * HTTP alone, so that the follower beside the parity tools greets no one.
  * A node in no-voting mode is open on every network: it neither votes nor
- * quotes [Keeta TS] index.js:71847-71849, 73032-73034, and only relays the
- * staples it adds [Keeta TS] index.js:74504-74527, 74534-74589. Network 0 is
+ * quotes [Keeta TS] index.js:71887-71889, 73072-73074, and only relays the
+ * staples it adds [Keeta TS] index.js:74629-74711, 74510-74606. Network 0 is
  * this node's own, open in every mode.
  */
 type P2PClosure =
@@ -1275,6 +1285,17 @@ function readEndpoints(reader: EnvironmentReader, listen: ListenAddress): Advert
 	return(endpoints);
 }
 
+/**
+ * Representatives reach each other over HTTP whatever a peer record prefers,
+ * and a node advertises "http" [Keeta TS] index.js:76084, so the setting no
+ * longer changes anything; it is still read, and refused when it is no
+ * preference, so that an environment written for an earlier release starts
+ * as it did.
+ */
+function readIgnoredPreferUpdates(reader: EnvironmentReader): void {
+	reader.read<P2PUpdateOptions | undefined>('KEETANET_LOCAL_NODE_PREFER_UPDATES', parsePreferUpdates, undefined);
+}
+
 function readAllowPrivatePeerEndpoints(reader: EnvironmentReader, network: NetworkSelection): boolean {
 	const allowed = reader.read('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', function(text: string): boolean {
 		return(parseBoolean('KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS', text));
@@ -1310,6 +1331,7 @@ export function getConfigFromEnv(environment: Environment, representatives: Know
 		ip: reader.read('KEETANET_LOCAL_NODE_LISTEN_IP', parseListenIP, DEFAULT_LISTEN.ip),
 		port: reader.read('KEETANET_LOCAL_NODE_LISTEN_PORT', parseListenPort, DEFAULT_LISTEN.port)
 	};
+	readIgnoredPreferUpdates(reader);
 	return({
 		network,
 		representative,
@@ -1323,7 +1345,6 @@ export function getConfigFromEnv(environment: Environment, representatives: Know
 		storage,
 		listen,
 		endpoints: readEndpoints(reader, listen),
-		preferUpdates: reader.read('KEETANET_LOCAL_NODE_PREFER_UPDATES', parsePreferUpdates, DEFAULT_PREFER_UPDATES),
 		manualPeers: reader.read('KEETANET_LOCAL_NODE_MANUAL_PEERS', function(text: string): ManualPeer[] {
 			return(parseManualPeers(text, representative, network, representatives));
 		}, byDefault.manual),
@@ -1344,7 +1365,7 @@ export function getConfigFromEnv(environment: Environment, representatives: Know
 /** What the storage choice opens, and where the node logs. */
 export type NodeResources = {
 	readonly storageDriver: LocalNodeConfig['ledger']['storageDriver'];
-	/** Null keeps the statistics and peers in memory [Keeta TS] index.js:76381, 79435-79438. */
+	/** Null keeps the statistics and peers in memory [Keeta TS] index.js:75361, 81056-81059. */
 	readonly kv: LocalNodeConfig['stats']['kv'];
 	readonly log: NonNullable<LocalNodeConfig['log']>;
 };
@@ -1357,18 +1378,6 @@ function networkAliasOf(selection: NetworkSelection): Networks {
 			return(selection.alias);
 		default:
 			return(assertNever(selection));
-	}
-}
-
-/** The switch greets peers with "http" when it republishes over HTTP [Keeta TS] index.js:78344. */
-function usesHTTPRepublish(preference: P2PUpdateOptions): boolean {
-	switch (preference) {
-		case 'http':
-			return(true);
-		case 'websocket':
-			return(false);
-		default:
-			return(assertNever(preference));
 	}
 }
 
@@ -1404,7 +1413,7 @@ export function localNodeConfig(config: EnvironmentConfig, resources: NodeResour
 			operations: { enableTokenAdminModifyBalance: config.enableTokenAdminModifyBalance }
 		},
 		stats: { kv },
-		p2p: { useHTTPRepublish: usesHTTPRepublish(config.preferUpdates), allowPrivatePeerEndpoints: config.allowPrivatePeerEndpoints },
+		p2p: { allowPrivatePeerEndpoints: config.allowPrivatePeerEndpoints },
 		nodeOptions: { listenIP: config.listen.ip, listenPort: config.listen.port },
 		manualPeers: [...config.manualPeers],
 		peerLimits: config.peerLimits

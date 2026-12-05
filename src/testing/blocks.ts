@@ -157,7 +157,7 @@ export async function createStorageBlock(input: BlockContext & { readonly owner:
 /*
  * A multisig identifier carries its signers and quorum in the creation
  * arguments; its address derives like any other identifier's.
- * [Keeta TS] index.js:71076-71091
+ * [Keeta TS] index.js:71116-71131
  */
 export async function createMultisigBlock(input: BlockContext & { readonly owner: Account; readonly signers: readonly MultisigConfig['signers'][number][]; readonly quorum: bigint }): Promise<{ readonly block: Block; readonly multisig: MultisigAddress }> {
 	const { owner, signers, quorum, ...context } = input;
@@ -284,7 +284,7 @@ type VoteValidity = {
  * newest block's date, plus the vote's delay, rather than from the clock. The
  * clock has passed that date by the time the blocks are voted on, so a vote
  * without a delay is never issued in the future.
- * [Keeta TS] index.js:87272-87279
+ * [Keeta TS] index.js:89068-89075
  */
 function permanentValidityForBlocks(blocks: readonly Block[], delayMilliseconds: number): VoteValidity {
 	const validFrom = new Date(delayMilliseconds + Math.max(...blocks.map(function(block): number {

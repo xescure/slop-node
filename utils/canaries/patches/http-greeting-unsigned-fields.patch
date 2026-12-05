@@ -1,17 +1,17 @@
 diff --git a/src/api/p2p.ts b/src/api/p2p.ts
 --- a/src/api/p2p.ts
 +++ b/src/api/p2p.ts
-@@ -255,12 +255,13 @@
+@@ -254,12 +254,13 @@
  	}
  	const payload = asPayload(body);
  	const text = requiredString(payload, 'message');
 -	const advertisement = signedAdvertisementOf(requiredObject(payload, 'greeting'));
 +	const greeting = requiredObject(payload, 'greeting');
 +	const advertisement = signedAdvertisementOf(greeting);
- 	if (advertisement === undefined) {
+ 	if (advertisement === undefined || advertisement.peer.network !== node.config.network) {
  		return(answer(node, false));
  	}
- 	const connection = new P2PInternals.HTTPConnection(advertisement.peer, node.switch);
+ 	const connection = new P2PInternals.HTTPConnection(advertisement.peer, transportHostOf(node.switch));
 -	deliver(node, connection, greetingMessage(advertisement));
 +	deliver(node, connection, greetingMessage({ peer: advertisement.peer, serialized: greeting }));
  	const message = postedMessage(text);

@@ -1,7 +1,7 @@
 import type { KVStorageProviderAPI } from '@keetanetwork/keetanet-client/lib/kv/index.js';
 import { describe, expect, test } from 'vitest';
 import { assertNever } from '../../util/assert-never.js';
-import { sorted, useStores } from './support.js';
+import { EXPIRING_ARENA, sorted, useStores } from './support.js';
 import type { KVProviderUnderTest } from './types.js';
 
 export function defineEntryCases(provider: KVProviderUnderTest): void {
@@ -90,7 +90,7 @@ export function defineEntryCases(provider: KVProviderUnderTest): void {
 			const outcomes = await raceExclusiveCreates([store]);
 
 			expectOneCreated(outcomes, provider);
-			expect(await store.get('seenMessageIDs', 'message-1')).toEqual(expect.any(Number));
+			expect(await store.get(EXPIRING_ARENA, 'message-1')).toEqual(expect.any(Number));
 		});
 
 		const sharing = provider.sharing;
@@ -132,10 +132,10 @@ const timesPerStore = function<Result>(stores: readonly KVStorageProviderAPI[], 
  */
 const raceExclusiveCreates = async function(stores: readonly KVStorageProviderAPI[]): Promise<PromiseSettledResult<void>[]> {
 	await Promise.all(timesPerStore(stores, function(store) {
-		return(store.get('seenMessageIDs', 'warm-up'));
+		return(store.get(EXPIRING_ARENA, 'warm-up'));
 	}));
 	return(await Promise.allSettled(timesPerStore(stores, function(store, index) {
-		return(store.set('seenMessageIDs', 'message-1', index, { exclusiveCreate: true, ttl: 60000 }));
+		return(store.set(EXPIRING_ARENA, 'message-1', index, { exclusiveCreate: true, ttl: 60000 }));
 	})));
 };
 

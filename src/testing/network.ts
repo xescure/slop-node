@@ -41,7 +41,7 @@ const BASE_TOKEN_INFO = {
 } as const;
 
 // Without TOKEN_ADMIN_CREATE nobody could create tokens on the test network.
-// [Keeta TS] index.js:85007 defaults the network address to STORAGE_CREATE only.
+// [Keeta TS] index.js:86795 defaults the network address to STORAGE_CREATE only.
 const NETWORK_DEFAULT_PERMISSION = ['ACCESS', 'STORAGE_CREATE', 'TOKEN_ADMIN_CREATE'] as const;
 
 const GENESIS_VOTE_SERIAL = 0n;
@@ -146,7 +146,7 @@ function computeFeeFor(policy: TestFeePolicy): ComputeFee {
  * test timed out. Counting attempts makes it fail at once instead. Four is
  * enough for the races two processes of one representative can lose, each
  * attempt seeing the winner's commit.
- * [Keeta TS] index.js:73167-73190, 73221-73228
+ * [Keeta TS] index.js:73207-73230, 73261-73268
  */
 export const TEST_TRANSACTION_RETRIES = 4;
 
@@ -185,7 +185,7 @@ function baseTokenMetadata(): string {
 /*
  * The upstream generator funds one recipient, so it covers only the case with a
  * single representative.
- * [Keeta TS] index.js:84986
+ * [Keeta TS] index.js:86774
  */
 async function buildSingleHolderGenesis(trustedSigner: Account, holder: Holder): Promise<VoteStaple> {
 	const { voteStaple } = await lib.Utils.Initial.generateInitialVoteStaple({
@@ -209,7 +209,7 @@ async function buildSingleHolderGenesis(trustedSigner: Account, holder: Holder):
  * SET_REP block per holder. Genesis is only ever added to a ledger: it spends
  * TOKEN_ADMIN_MODIFY_BALANCE, which voting does not support, and total weight
  * is still zero while it is added.
- * [Keeta TS] index.js:72577-72581
+ * [Keeta TS] index.js:72617-72621
  */
 async function buildMultiHolderGenesis(trustedSigner: Account, holders: readonly Holder[], date: Date): Promise<VoteStaple> {
 	const { networkAddress, baseToken } = lib.Account.generateBaseAddresses(NETWORK);

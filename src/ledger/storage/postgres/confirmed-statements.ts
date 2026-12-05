@@ -116,9 +116,9 @@ export const aclsOfEntity: Statement<[string, boolean | null], ACLColumns> = sta
 
 /*
  * Bit 1 of a base set is OWNER, read in two's complement as upstream's bit
- * field reads a bigint [Keeta TS] index.js:78794-78796, 81949-81951. A decoded
+ * field reads a bigint [Keeta TS] index.js:80415-80417, 83687-83689. A decoded
  * set holding OWNER also holds ACCESS, so has(['OWNER']) is that bit alone
- * [Keeta TS] index.js:79109-79123, 79229-79241. Dividing by two with floor
+ * [Keeta TS] index.js:80730-80744, 80850-80862. Dividing by two with floor
  * shifts a negative set as well, and the truncating remainder of an odd
  * quotient is 1 or -1, never 0.
  */

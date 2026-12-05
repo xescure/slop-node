@@ -59,10 +59,10 @@ function watchUsesAfterDestroy(): readonly string[] {
 }
 
 /*
- * A broadcast returns once one peer has the message, while its sends to the
- * others, which redial a peer whose connection failed, carry on
- * [Keeta TS] index.js:77210-77286, 77401-77492; stopping the node closes
- * those connections under them.
+ * A broadcast returns once a representative has the message, or its grace
+ * period ends, while its sends to the others carry on
+ * [Keeta TS] index.js:77336-77373; stopping the node ends those sends
+ * under them [Keeta TS] index.js:75580-75584.
  */
 test('a node stopped while it broadcasts uses its key-value store only until it has stopped, and leaves no rejection unhandled', async function() {
 	const rejections = captureUnhandledRejections();

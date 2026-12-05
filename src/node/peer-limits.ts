@@ -7,18 +7,18 @@ export type PeerLimits = {
 };
 
 /**
- * Representatives keep a socket to each peer they dial, and every client
- * listening for its account's staples keeps one [Keeta TS] index.js:63623-63636,
- * so a representative serves many; 512 stays below the 1024 open files a
+ * Every client listening for its account's staples keeps a socket
+ * [Keeta TS] index.js:63623-63636, and the switch takes no other
+ * [Keeta TS] index.js:76344-76381, so a representative serves many; 512 stays below the 1024 open files a
  * process may have by default on Linux, leaving the rest to API requests, the
  * database and the node's own dials, and bounds the frames of up to 16 MiB that
  * open sockets can make the node hold.
  *
  * A representative posts each staple it adds, or passes on, to each peer once
- * [Keeta TS] index.js:74570-74583, 76411-76435, so a node that keeps up handles
+ * [Keeta TS] index.js:74587-74600, 75467-75471, so a node that keeps up handles
  * a few at a time. Beyond 256 a post would only queue more work; its sender
  * takes any answer naming the node's key as delivered
- * [Keeta TS] index.js:75968-76000, and a staple refused still reaches the
+ * [Keeta TS] index.js:76673-76680, 80142-80158, and a staple refused still reaches the
  * node by bootstrap.
  */
 export const DEFAULT_PEER_LIMITS: PeerLimits = { sockets: 512, postedMessages: 256 };

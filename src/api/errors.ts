@@ -32,7 +32,7 @@ export function newErrorID(): ErrorID {
 /**
  * A request the node refuses, as the KeetaNet error it raised: the fields the
  * error's own JSON writes, which the client rebuilds the error from
- * [Keeta TS] index.js:68618-68624, 69135-69142, 69177-69192, 68936-69012.
+ * [Keeta TS] index.js:68618-68624, 69138-69145, 69180-69195, 68936-69012.
  */
 export type RefusalBody = {
 	readonly error: true;
@@ -67,7 +67,7 @@ const DRIVER_WRAPPING_CODE = 'LEDGER_OTHER';
 
 /**
  * The type of the error a request's timing raises for a section whose name
- * is no RFC 9110 token [Keeta TS] index.js:69238-69246, 74662-74664. A
+ * is no RFC 9110 token [Keeta TS] index.js:69241-69249, 74775-74777. A
  * section is named by the node's own code, so it is a fault of the node, not a
  * refusal of the request, and its message names the section.
  */

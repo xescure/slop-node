@@ -27,12 +27,12 @@ export const EXCLUDED_ROWS: readonly ExcludedRow[] = [
 	{
 		id: 'B8',
 		extent: 'part',
-		reason: 'The construction half: a SEND of a negative amount dated from 2025-11-21 on is refused with BLOCK_AMOUNT_BELOW_ZERO by the block builder and by the block parser alike ([Keeta TS] index.js:69769-69778), so only hand-encoded bytes would reach the parse-time rejection. Case B8 records the ledger\'s own refusal of a negative amount dated before that cutoff.'
+		reason: 'The construction half: a SEND of a negative amount dated from 2025-11-21 on is refused with BLOCK_AMOUNT_BELOW_ZERO by the block builder and by the block parser alike ([Keeta TS] index.js:69809-69818), so only hand-encoded bytes would reach the parse-time rejection. Case B8 records the ledger\'s own refusal of a negative amount dated before that cutoff.'
 	},
 	{
 		id: 'T6',
 		extent: 'part',
-		reason: 'The construction half: one TOKEN_ADMIN_SUPPLY of 10^200, above the maximum supply, is refused with BLOCK_SUPPLY_INVALID by the block builder and by the block parser alike ([Keeta TS] index.js:69763-69768), so only hand-encoded bytes would reach the parse-time rejection. Case T6 records the same code raised by the ledger for a supply that grows past the maximum across blocks.'
+		reason: 'The construction half: one TOKEN_ADMIN_SUPPLY of 10^200, above the maximum supply, is refused with BLOCK_SUPPLY_INVALID by the block builder and by the block parser alike ([Keeta TS] index.js:69803-69808), so only hand-encoded bytes would reach the parse-time rejection. Case T6 records the same code raised by the ledger for a supply that grows past the maximum across blocks.'
 	},
 	{
 		id: 'I5',

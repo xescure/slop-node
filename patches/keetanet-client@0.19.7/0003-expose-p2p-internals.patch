@@ -4,18 +4,21 @@ Why: a node serving peers has to attach each inbound WebSocket and each
 message posted over HTTP to the switch with the switch's own connection
 classes, checked by the switch's own peer parser, and has to accept the
 WebSocket with the same "ws" server, and the same frame bound, that the
-switch's dialer uses, and has to refuse at start a configured peer whose
-endpoints the switch's own address policy refuses, so none of them may be
-ported.
+switch's dialer uses, has to refuse at start a configured peer whose
+endpoints the switch's own address policy refuses, and has to make a store
+for the switch with the arenas the switch writes with a TTL, so none of
+them may be ported.
 Upstream status: the package exports only the switch (lib.P2P). Module 7074
 (p2p) is already imported by the lib default export (module 8568), and its
 default import is the module itself, since the module is an ES module, so its
 P2PWebSocket, P2PHttpConnection, P2PPeerFromJSO, P2PPeerToJSO and
 P2P_WEBSOCKET_MAX_PAYLOAD_BYTES are reached through that import. The bundled
 "ws" 8.21.3, module 7699, is imported and its WebSocketServer exposed, and
-so is module 992 (utils/peer-endpoint) and its checkPeerEndpoints. All are
-typed in client/index.d.ts as lib/p2p.d.ts and lib/utils/peer-endpoint.d.ts
-declare them, and the server as lib/p2p.d.ts types the socket, through
+so is module 992 (utils/peer-endpoint) and its checkPeerEndpoints; the
+switch's P2P_TTL_ARENAS is reached through module 7074 too, since a store
+the node gives the switch must keep those arenas for values with a TTL. All
+are typed in client/index.d.ts as lib/p2p.d.ts and
+lib/utils/peer-endpoint.d.ts declare them, and the server as lib/p2p.d.ts types the socket, through
 "ws". P2PHttpConnection is exposed
 as HTTPConnection, since the code that reads it capitalizes initialisms.
 Removal condition: upstream exports these names, then delete this patch and
@@ -25,7 +28,7 @@ Applies with "patch -p1" from the package root, after 0001 and 0002.
 
 --- a/client/index.js
 +++ b/client/index.js
-@@ -69417,6 +69417,8 @@
+@@ -69420,6 +69420,8 @@
  const common_1 = __webpack_require__(5663);
  const effects_1 = __webpack_require__(7346);
  const kv_memory_1 = __webpack_require__(1557);
@@ -34,7 +37,7 @@ Applies with "patch -p1" from the package root, after 0001 and 0002.
  exports["default"] = {
      /**
       * The `Account` module provides functionality for managing key pairs
-@@ -69439,6 +69441,15 @@
+@@ -69442,6 +69444,16 @@
      Log: log_1.default,
      Node: node_1.default,
      P2P: p2p_1.default,
@@ -45,14 +48,15 @@ Applies with "patch -p1" from the package root, after 0001 and 0002.
 +        P2PPeerToJSO: p2p_1.P2PPeerToJSO,
 +        P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: p2p_1.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES,
 +        WebSocketServer: ws_1.WebSocketServer,
-+        checkPeerEndpoints: peer_endpoint_1.checkPeerEndpoints
++        checkPeerEndpoints: peer_endpoint_1.checkPeerEndpoints,
++        P2P_TTL_ARENAS: p2p_1.P2P_TTL_ARENAS
 +    },
      Permissions: permissions_1.Permissions,
      RequestTiming: timing_1.default,
      Stats: stats_1.default,
 --- a/client/index.d.ts
 +++ b/client/index.d.ts
-@@ -1498,6 +1498,15 @@
+@@ -1504,6 +1504,16 @@
      Log: typeof import("../lib/log").default;
      Node: typeof import("../lib/node").Node;
      P2P: typeof import("../lib/p2p").P2PSwitch;
@@ -64,6 +68,7 @@ Applies with "patch -p1" from the package root, after 0001 and 0002.
 +        P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: typeof import("../lib/p2p").P2P_WEBSOCKET_MAX_PAYLOAD_BYTES;
 +        WebSocketServer: typeof import("ws").WebSocketServer;
 +        checkPeerEndpoints: typeof import("../lib/utils/peer-endpoint").checkPeerEndpoints;
++        P2P_TTL_ARENAS: typeof import("../lib/p2p").P2P_TTL_ARENAS;
 +    };
      Permissions: typeof import("../lib/permissions").Permissions;
      RequestTiming: typeof import("../lib/node/timing").RequestTiming;

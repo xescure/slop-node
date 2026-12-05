@@ -165,7 +165,7 @@ function getAccountChain(request: APIRequest, text: string): Promise<ChainPage> 
 		const blocks: ChainPage['blocks'] = [];
 		for (let block = await chainStart(ledger, account, start); block !== null; block = await ledger.getBlock(block.previous, 'main')) {
 			blocks.push({ block });
-			// A hash compares unequal to an absent end [Keeta TS] index.js:82258-82261.
+			// A hash compares unequal to an absent end [Keeta TS] index.js:83996-83999.
 			if (block.$opening || block.hash.compare(end)) {
 				break;
 			}

@@ -427,7 +427,7 @@ export function defineDeferralCases(driver: DriverUnderTest): void {
 			expect(await ledger.add(waiting)).toEqual([]);
 			const firstStaple = await confirmedStaple([firstMissing], network.representatives);
 
-			// Replay never defers again [Keeta TS] index.js:70500-70503.
+			// Replay never defers again [Keeta TS] index.js:70540-70543.
 			expect(blocksHashesOf(await ledger.add(firstStaple))).toEqual(blocksHashesOf([firstStaple]));
 			expect(await deferredWaitingOn(storage, firstMissing.hash)).toEqual(blocksHashesOf([waiting]));
 			expect(await deferredWaitingOn(storage, secondMissing.hash)).toEqual(blocksHashesOf([waiting]));
@@ -514,7 +514,7 @@ export function defineDeferralCases(driver: DriverUnderTest): void {
 			const staple = await confirmedStaple([waiting], network.representatives);
 			expect(await ledger.add(staple)).toEqual([]);
 			const later = new Date(Date.now() + 1);
-			// Further back than the minute by which upstream takes a vote to be from the future [Keeta TS] index.js:86093-86095, 86373.
+			// Further back than the minute by which upstream takes a vote to be from the future [Keeta TS] index.js:87889-87891, 88169.
 			advanceClock(-10 * 60 * 1000);
 
 			const listed = await storage.listStrandedDeferredStaples(later, 10);

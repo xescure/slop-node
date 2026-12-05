@@ -5,7 +5,7 @@ const lib = KeetaNet.lib;
 
 /**
  * How far ahead of the clock that reads it a vote may be timestamped
- * [Keeta TS] index.js:86093-86095, 86373.
+ * [Keeta TS] index.js:87889-87891, 88169.
  */
 export const VOTE_SLOP_MILLISECONDS = 60_000;
 
@@ -32,7 +32,7 @@ export const BLOOM_CAPACITY = 1200;
 /**
  * The rate a full filter's cells are sized for: that every cell of a staple
  * it was not given is set. A staple the filter names by mistake is one the
- * peer leaves out [Keeta TS] index.js:72516-72520; the filter names one at a
+ * peer leaves out [Keeta TS] index.js:72556-72560; the filter names one at a
  * higher rate in all (errorRateOf).
  */
 export const BLOOM_ERROR_RATE = 1e-7;
@@ -64,7 +64,7 @@ function hashesFor(named: number): number {
  * another by mistake: that every cell of the staple is set, or that its
  * cells are those of a staple the filter names. The client places a staple's
  * cells by the low 32 bits of two hashes of its bytes
- * [Keeta TS] index.js:27780-27782, 97498-97500, 97554-97564, 97575-97597, so
+ * [Keeta TS] index.js:27780-27782, 99302-99304, 99358-99368, 99379-99401, so
  * a staple whose two hashes agree with a named staple's modulo the filter's
  * size is named on every cell, which with FILTER_BITS cells happens once in
  * FILTER_BITS squared for each staple named: about 7.4e-7 for a full filter,
@@ -87,7 +87,7 @@ function errorRateOf(named: number): number {
  */
 export const ACCEPTED_ERROR_RATE: number = errorRateOf(BLOOM_CAPACITY);
 
-/** What a filter reads of a staple: its bytes, as the peer tests them [Keeta TS] index.js:72516-72520. */
+/** What a filter reads of a staple: its bytes, as the peer tests them [Keeta TS] index.js:72556-72560. */
 export type NamedStaple = {
 	readonly blocksHash: { toString(): string };
 	toBytes(): ArrayBuffer;

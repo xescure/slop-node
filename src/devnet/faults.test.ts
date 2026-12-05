@@ -30,8 +30,8 @@ const RECEIVER = userOf(999);
 
 /*
  * A vote's issue time may be up to a minute ahead of the clock that checks
- * it [Keeta TS] index.js:86093, 86373, and a representative votes on a block
- * dated within five minutes of its clock [Keeta TS] index.js:73045-73057.
+ * it [Keeta TS] index.js:87889, 88169, and a representative votes on a block
+ * dated within five minutes of its clock [Keeta TS] index.js:73085-73097.
  * Half a minute ahead is inside both, and far from either edge.
  */
 const CLOCK_OFFSET_MILLISECONDS = 30_000;

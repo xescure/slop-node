@@ -25,13 +25,13 @@ function settled(): Settled {
 
 /** What the switch is doing with one WebSocket connection. */
 type Tracked = {
-	/** The registrations of the connection that have begun: the switch registers one as its socket opens [Keeta TS] index.js:76119-76131. */
+	/** The registrations of the connection that have begun: the switch registers one as its socket opens [Keeta TS] index.js:80189-80201. */
 	registrations: number;
 	/** Its socket has closed, or failed, so the switch must let go of it. */
 	closed: boolean;
 	/**
 	 * A registration ends by adding the connection to the switch's own and to
-	 * its store, even once the socket has closed [Keeta TS] index.js:75897, 76826-76849,
+	 * its store, even once the socket has closed [Keeta TS] index.js:80058, 75996-76029,
 	 * so it must be unregistered after every one.
 	 */
 	mustUnregister: boolean;
@@ -44,7 +44,7 @@ type Tracked = {
  * that the store it writes to stays open until then. A connection is held
  * until its registrations and the unregistering after them have settled, and the
  * switch unregisters it only once its socket has closed
- * [Keeta TS] index.js:76113-76118, 76851-76868.
+ * [Keeta TS] index.js:80183-80188, 76031-76046.
  */
 export class SwitchConnections {
 	readonly #log: Logger;
@@ -92,7 +92,7 @@ export class SwitchConnections {
 
 	/**
 	 * A socket's error is followed by its close, and each unregisters the
-	 * connection [Keeta TS] index.js:76113-76118; the second, and any once the
+	 * connection [Keeta TS] index.js:80183-80188; the second, and any once the
 	 * switch has let go, waits for the first rather than unregistering again.
 	 */
 	async #unregister(upstream: SwitchConnectionMethods, connection: P2PConnection): Promise<void> {
@@ -154,12 +154,12 @@ export class SwitchConnections {
 	}
 
 	/**
-	 * Stopping the switch waits for its dials first [Keeta TS] index.js:74432-74435, 76758,
-	 * and a dial waits up to seconds for the peer's greeting
-	 * [Keeta TS] index.js:75892-75903, 76826, 76096, 76119-76131; the switch then
-	 * closes only the connections it has taken [Keeta TS] index.js:76740-76749.
-	 * So the connections still being registered, which carry nothing yet, are
-	 * closed now, and any the switch registers from now on is closed instead.
+	 * A registration waits up to seconds for the listener's greeting
+	 * [Keeta TS] index.js:80053-80064, 75996, 80189-80201. The connections
+	 * still being registered, which carry nothing yet, are closed now, before
+	 * the switch stops, and any the switch registers from now on is closed
+	 * instead; the switch closes every connection too as it stops, those still
+	 * being greeted included [Keeta TS] index.js:75593-75606.
 	 */
 	stopping(): Promise<void> {
 		this.#stopping = true;
@@ -172,8 +172,8 @@ export class SwitchConnections {
 	 * Closes every held connection that is not closing yet, then resolves once
 	 * the switch has let go of every one, those it registers meanwhile included.
 	 * Any connection the switch registers from then on is closed instead, until
-	 * opened again: work of the switch that nothing waits for may still dial
-	 * [Keeta TS] index.js:77257-77283, 77484.
+	 * opened again: a listener's socket the server took just before it closed
+	 * may still be registered after.
 	 */
 	async closed(): Promise<void> {
 		this.#stopping = true;

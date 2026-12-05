@@ -34,9 +34,9 @@ Two kinds of mutant need no entry:
 
 ## storage
 
-- src/ledger/storage/base.ts:37:99-42:3 BlockStatement "{}" equivalent: upstream folds only the ledger checksum into a transaction's statistics [Keeta TS] index.js:72240, and the override drops that key either way.
-- src/ledger/storage/base.ts:38:7-38:34 ConditionalExpression "true" equivalent: dropping every key drops only the ledger checksum, the one key upstream ever folds in [Keeta TS] index.js:72240.
-- src/ledger/storage/base.ts:41:3-41:26 CallExpression ";" equivalent: only a key other than the ledger checksum reaches super.xor, and upstream folds no other key [Keeta TS] index.js:72240.
+- src/ledger/storage/base.ts:37:99-42:3 BlockStatement "{}" equivalent: upstream folds only the ledger checksum into a transaction's statistics [Keeta TS] index.js:72280, and the override drops that key either way.
+- src/ledger/storage/base.ts:38:7-38:34 ConditionalExpression "true" equivalent: dropping every key drops only the ledger checksum, the one key upstream ever folds in [Keeta TS] index.js:72280.
+- src/ledger/storage/base.ts:41:3-41:26 CallExpression ";" equivalent: only a key other than the ledger checksum reaches super.xor, and upstream folds no other key [Keeta TS] index.js:72280.
 - src/ledger/storage/base.ts:59:7-59:33 ConditionalExpression "true" equivalent: assigning the absent node assigns undefined, which every reader sees as no node.
 - src/ledger/storage/base.ts:246:4-247:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both driver states is unreachable.
 - src/ledger/storage/base.ts:332:7-332:27 ConditionalExpression "false" equivalent: without the early return, getVoteStaples of no hashes answers an empty map, which maps to the same empty list.
@@ -47,7 +47,7 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/base.ts:338:32-338:47 ConditionalExpression "false" equivalent: the staple holding a stored main block is never answered as null.
 - src/ledger/storage/base.ts:338:49-340:5 BlockStatement "{}" equivalent: the integrity error is unreachable while a staple and its blocks are written in one persist.
 - src/ledger/storage/base.ts:339:21-339:122 StringLiteral "``" equivalent: the message of the unreachable integrity error.
-- src/ledger/storage/base.ts:391:7-391:27 ConditionalExpression "false" equivalent: preAdjust defers a staple only for a previous it lacks [Keeta TS] index.js:70495-70506, so waitingOn is never empty here.
+- src/ledger/storage/base.ts:391:7-391:27 ConditionalExpression "false" equivalent: preAdjust defers a staple only for a previous it lacks [Keeta TS] index.js:70535-70546, so waitingOn is never empty here.
 - src/ledger/storage/base.ts:391:29-393:4 BlockStatement "{}" equivalent: the error for a deferral that waits on nothing is unreachable, as preAdjust defers only for a missing previous.
 - src/ledger/storage/base.ts:392:20-392:119 StringLiteral "``" equivalent: the message of the unreachable error for a deferral that waits on nothing.
 - src/ledger/storage/base.ts:440:105-442:3 BlockStatement "{}" equivalent: both drivers override runIsolated, so the default body never runs.
@@ -63,9 +63,9 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/confirmed.ts:78:6-78:33 ConditionalExpression "true" equivalent: copying an undefined metadata gives a field both drivers skip exactly as an absent one.
 - src/ledger/storage/confirmed.ts:81:6-81:42 ConditionalExpression "true" equivalent: copying an undefined default permission gives a field both drivers skip exactly as an absent one.
 - src/ledger/storage/confirmed.ts:84:6-84:39 ConditionalExpression "true" equivalent: copying an undefined quorum gives a field both drivers skip exactly as an absent one.
-- src/ledger/storage/confirmed.ts:97:7-97:32 ConditionalExpression "false" equivalent: a certificate principal's effect carries no info, delegation or certificate field [Keeta TS] index.js:70782-70789, so the loop records nothing for it.
-- src/ledger/storage/confirmed.ts:97:34-99:4 BlockStatement "{}" equivalent: a certificate principal's effect carries no info, delegation or certificate field [Keeta TS] index.js:70782-70789, so the loop records nothing for it.
-- src/ledger/storage/confirmed.ts:178:26-178:31 BooleanLiteral "true" harmless: final values add only reads and a supply range check [Keeta TS] index.js:70078-70086 that a confirmed staple passed when it was voted on; every delta written is the same.
+- src/ledger/storage/confirmed.ts:97:7-97:32 ConditionalExpression "false" equivalent: a certificate principal's effect carries no info, delegation or certificate field [Keeta TS] index.js:70822-70829, so the loop records nothing for it.
+- src/ledger/storage/confirmed.ts:97:34-99:4 BlockStatement "{}" equivalent: a certificate principal's effect carries no info, delegation or certificate field [Keeta TS] index.js:70822-70829, so the loop records nothing for it.
+- src/ledger/storage/confirmed.ts:178:26-178:31 BooleanLiteral "true" harmless: final values add only reads and a supply range check [Keeta TS] index.js:70118-70126 that a confirmed staple passed when it was voted on; every delta written is the same.
 - src/ledger/storage/confirmed.ts:212:7-212:27 ConditionalExpression "false" equivalent: preAdjust answers a height for every block of a staple it does not defer, so no height is missing.
 - src/ledger/storage/confirmed.ts:212:29-214:4 BlockStatement "{}" equivalent: the error for a missing height is unreachable, as preAdjust answers a height for every block it does not defer.
 - src/ledger/storage/confirmed.ts:213:20-213:64 StringLiteral "``" equivalent: the message of the unreachable error for a missing height.
@@ -80,8 +80,8 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/memory/driver.ts:205:6-205:31 ConditionalExpression "true" equivalent: a name is absent only from a multisig's creation, whose row is new, and an undefined name reads as an absent one.
 - src/ledger/storage/memory/driver.ts:208:6-208:38 ConditionalExpression "true" equivalent: a description is absent only from a multisig's creation, whose row is new, and an undefined description reads as an absent one.
 - src/ledger/storage/memory/driver.ts:211:6-211:35 ConditionalExpression "true" equivalent: metadata is absent only from a multisig's creation, whose row is new, and undefined metadata reads as absent.
-- src/ledger/storage/memory/driver.ts:218:6-218:36 ConditionalExpression "false" equivalent: no info effect carries a null quorum; a quorum comes only from a multisig's creation [Keeta TS] index.js:71076-71080.
-- src/ledger/storage/memory/driver.ts:218:38-220:3 BlockStatement "{}" equivalent: no info effect carries a null quorum; a quorum comes only from a multisig's creation [Keeta TS] index.js:71076-71080.
+- src/ledger/storage/memory/driver.ts:218:6-218:36 ConditionalExpression "false" equivalent: no info effect carries a null quorum; a quorum comes only from a multisig's creation [Keeta TS] index.js:71116-71120.
+- src/ledger/storage/memory/driver.ts:218:38-220:3 BlockStatement "{}" equivalent: no info effect carries a null quorum; a quorum comes only from a multisig's creation [Keeta TS] index.js:71116-71120.
 - src/ledger/storage/memory/driver.ts:220:13-220:48 ConditionalExpression "true" equivalent: a multisig has no blocks of its own [Keeta TS] index.js:66371, so its one info update is its creation, which carries the quorum.
 - src/ledger/storage/memory/driver.ts:239:6-239:24 ConditionalExpression "false" equivalent: an emptied inner map left in place reads, for every ACL and certificate read, as the deleted row.
 - src/ledger/storage/memory/driver.ts:239:26-242:3 BlockStatement "{}" equivalent: an emptied inner map left in place reads, for every ACL and certificate read, as the deleted row.
@@ -144,7 +144,7 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/memory/driver.ts:1266:9-1266:29 ConditionalExpression "false" equivalent: a zero change writes the balance the account already had, and getAllBalances leaves zero balances out.
 - src/ledger/storage/memory/driver.ts:1266:31-1268:6 BlockStatement "{}" equivalent: a zero change writes the balance the account already had, and getAllBalances leaves zero balances out.
 - src/ledger/storage/memory/driver.ts:1274:8-1274:26 ConditionalExpression "true" equivalent: an overlay entry set to undefined reads through to the underlying row, which is absent too.
-- src/ledger/storage/memory/driver.ts:1316:8-1316:52 ConditionalExpression "false" equivalent: computeLedgerEffect resolves every permission update to a SET or a null [Keeta TS] index.js:70132-70151.
+- src/ledger/storage/memory/driver.ts:1316:8-1316:52 ConditionalExpression "false" equivalent: computeLedgerEffect resolves every permission update to a SET or a null [Keeta TS] index.js:70172-70191.
 - src/ledger/storage/memory/driver.ts:1316:54-1318:5 BlockStatement "{}" equivalent: computeLedgerEffect resolves every permission update to a SET or a null, so the error never fires.
 - src/ledger/storage/memory/driver.ts:1317:21-1317:104 StringLiteral "``" equivalent: the message of the unreachable error for an unresolved permission update.
 - src/ledger/storage/memory/driver.ts:1341:5-1342:26 ConditionalExpression "default:" equivalent: the default of a switch that has handled both certificate methods is unreachable.
@@ -188,9 +188,9 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/postgres/driver.ts:472:6-472:21 ConditionalExpression "false" equivalent: every statement onlyRow reads is keyed by a primary or unique key, limited to one row, or an aggregate, so it never answers two rows.
 - src/ledger/storage/postgres/driver.ts:472:23-474:3 BlockStatement "{}" equivalent: every statement onlyRow reads is keyed by a primary or unique key, limited to one row, or an aggregate, so it never answers two rows.
 - src/ledger/storage/postgres/driver.ts:473:19-473:89 StringLiteral "``" equivalent: the message of the unreachable error for two rows where one was expected.
-- src/ledger/storage/postgres/driver.ts:499:6-499:23 ConditionalExpression "true" equivalent: upstream reads a null name as the empty string, as it reads an absent one [Keeta TS] index.js:70511-70517.
-- src/ledger/storage/postgres/driver.ts:502:6-502:30 ConditionalExpression "true" equivalent: upstream reads a null description as the empty string, as it reads an absent one [Keeta TS] index.js:70511-70517.
-- src/ledger/storage/postgres/driver.ts:505:6-505:27 ConditionalExpression "true" equivalent: upstream reads null metadata as the empty string, as it reads absent metadata [Keeta TS] index.js:70511-70517.
+- src/ledger/storage/postgres/driver.ts:499:6-499:23 ConditionalExpression "true" equivalent: upstream reads a null name as the empty string, as it reads an absent one [Keeta TS] index.js:70551-70557.
+- src/ledger/storage/postgres/driver.ts:502:6-502:30 ConditionalExpression "true" equivalent: upstream reads a null description as the empty string, as it reads an absent one [Keeta TS] index.js:70551-70557.
+- src/ledger/storage/postgres/driver.ts:505:6-505:27 ConditionalExpression "true" equivalent: upstream reads null metadata as the empty string, as it reads absent metadata [Keeta TS] index.js:70551-70557.
 - src/ledger/storage/postgres/driver.ts:514:6-514:42 ConditionalExpression "true" equivalent: infoParameters writes the default permission's two sets together or neither, and the merge keeps or replaces each column alike, so one is null exactly when the other is.
 - src/ledger/storage/postgres/driver.ts:514:6-514:86 LogicalOperator "row.default_base_permission !== null || row.default_external_permission !== null" equivalent: infoParameters writes the default permission's two sets together or neither, and the merge keeps or replaces each column alike, so one is null exactly when the other is.
 - src/ledger/storage/postgres/driver.ts:514:46-514:86 ConditionalExpression "true" equivalent: infoParameters writes the default permission's two sets together or neither, and the merge keeps or replaces each column alike, so one is null exactly when the other is.
@@ -199,7 +199,7 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/postgres/driver.ts:685:6-685:22 ConditionalExpression "false" equivalent: every account a write names is interned first (accountsNamedBy), and interning answers an ID for every account it is given, so none is missing.
 - src/ledger/storage/postgres/driver.ts:685:24-687:3 BlockStatement "{}" equivalent: every account a write names is interned first (accountsNamedBy), and interning answers an ID for every account it is given, so none is missing.
 - src/ledger/storage/postgres/driver.ts:686:19-686:85 StringLiteral "``" equivalent: the message of the unreachable error for an account that was not interned.
-- src/ledger/storage/postgres/driver.ts:704:45-704:75 ConditionalExpression "true" equivalent: upstream sets a quorum only to the quorum a multisig is created with, a bigint [Keeta TS] index.js:71080, never to null.
+- src/ledger/storage/postgres/driver.ts:704:45-704:75 ConditionalExpression "true" equivalent: upstream sets a quorum only to the quorum a multisig is created with, a bigint [Keeta TS] index.js:71120, never to null.
 - src/ledger/storage/postgres/driver.ts:707:120-707:155 ConditionalExpression "false" equivalent: only a multisig has a quorum, which the insert that creates its info row writes whatever the flag says, and no block of a multisig can change its info later [Keeta TS] index.js:66370-66372; every other account's quorum is null either way.
 - src/ledger/storage/postgres/driver.ts:707:120-707:155 ConditionalExpression "true" equivalent: only a multisig has a quorum, which the insert that creates its info row writes whatever the flag says, and no block of a multisig can change its info later [Keeta TS] index.js:66370-66372; every other account's quorum is null either way.
 - src/ledger/storage/postgres/driver.ts:707:120-707:155 EqualityOperator "update.multisigQuorum === undefined" equivalent: only a multisig has a quorum, which the insert that creates its info row writes whatever the flag says, and no block of a multisig can change its info later [Keeta TS] index.js:66370-66372; every other account's quorum is null either way.
@@ -275,8 +275,8 @@ Two kinds of mutant need no entry:
 - src/ledger/storage/postgres/driver.ts:1871:33-1871:56 EqualityOperator "current.height <= height" equivalent: a staple lists an account's blocks in chain order, as the base refuses any other, so each later block of an account is higher and keeping the last keeps the highest.
 - src/ledger/storage/postgres/driver.ts:1966:7-1966:31 ConditionalExpression "false" equivalent: with no delegation, the statement sets nothing.
 - src/ledger/storage/postgres/driver.ts:1966:33-1968:4 BlockStatement "{}" equivalent: with no delegation, the statement sets nothing.
-- src/ledger/storage/postgres/driver.ts:1992:8-1992:52 ConditionalExpression "false" equivalent: computeLedgerEffect resolves every permission update but a deletion into a SET [Keeta TS] index.js:70131-70151, so the guard is unreachable.
-- src/ledger/storage/postgres/driver.ts:1992:54-1994:5 BlockStatement "{}" equivalent: computeLedgerEffect resolves every permission update but a deletion into a SET [Keeta TS] index.js:70131-70151, so the guard is unreachable.
+- src/ledger/storage/postgres/driver.ts:1992:8-1992:52 ConditionalExpression "false" equivalent: computeLedgerEffect resolves every permission update but a deletion into a SET [Keeta TS] index.js:70171-70191, so the guard is unreachable.
+- src/ledger/storage/postgres/driver.ts:1992:54-1994:5 BlockStatement "{}" equivalent: computeLedgerEffect resolves every permission update but a deletion into a SET [Keeta TS] index.js:70171-70191, so the guard is unreachable.
 - src/ledger/storage/postgres/driver.ts:1993:21-1993:104 StringLiteral "``" equivalent: the message of the unreachable error for an unresolved permission update.
 - src/ledger/storage/postgres/driver.ts:2016:5-2017:26 ConditionalExpression "default:" equivalent: the default of a switch that has handled every case of its union is unreachable.
 - src/ledger/storage/postgres/driver.ts:2017:6-2017:26 CallExpression ";" equivalent: the default of a switch that has handled every case of its union is unreachable.
@@ -544,8 +544,8 @@ or requests it takes, how much memory it keeps, or a count it logs.
 - src/api/account.ts:98:6-98:25 ConditionalExpression "false" equivalent: accountStates answers one state per account requested, so the one account requested always has a state.
 - src/api/account.ts:98:27-100:3 BlockStatement "{}" equivalent: accountStates answers one state per account requested, so the one account requested always has a state.
 - src/api/account.ts:99:19-99:80 StringLiteral "\"\"" equivalent: accountStates answers one state per account requested, so the one account requested always has a state.
-- src/api/account.ts:117:36-117:82 OptionalChaining "heights[account.publicKeyString.get()].height" equivalent: the block heights name every account asked for [Keeta TS] index.js:70371-70389, so the account's entry is always present.
-- src/api/node.ts:50:3-51:30 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of peer is unreachable.
+- src/api/account.ts:117:36-117:82 OptionalChaining "heights[account.publicKeyString.get()].height" equivalent: the block heights name every account asked for [Keeta TS] index.js:70411-70429, so the account's entry is always present.
+- src/api/node.ts:55:3-56:30 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of peer is unreachable.
 - src/api/order.ts:14:22-14:65 EqualityOperator "index <= Math.min(left.length, right.length)" equivalent: every entry of one list is keyed by as many texts, so the extra index reads '' on both sides, which orders nothing.
 - src/api/order.ts:14:30-14:65 MethodExpression "Math.max(left.length, right.length)" equivalent: every entry of one list is keyed by as many texts, so the bound is the same.
 - src/api/order.ts:15:44-15:46 StringLiteral "\"Stryker was here!\"" equivalent: the index stays below the length of both keys, so the fallback is never read.
@@ -581,27 +581,27 @@ connection outlives the connection. The entries are:
   the entry it is given, and markings that are set again before anything
   reads them.
 
-- src/api/p2p.ts:80:6-80:17 ConditionalExpression "false" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:76882-76893, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
-- src/api/p2p.ts:80:19-82:3 BlockStatement "{}" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:76882-76893, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
+- src/api/p2p.ts:80:6-80:17 ConditionalExpression "false" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:80340-80370, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
+- src/api/p2p.ts:80:19-82:3 BlockStatement "{}" equivalent: a refusal of the parser carries no type [Keeta TS] index.js:80340-80370, so the message read from it has none, which republishedMessage refuses as a type it does not act on.
 - src/api/p2p.ts:89:9-89:34 ConditionalExpression "true" equivalent: an absent TTL is not at least 1, so the message is not relayed either way.
 - src/node/config.ts:137:3-138:30 ConditionalExpression "default:" equivalent: the default of a switch that has handled every write mode is unreachable.
-- src/node/config.ts:599:3-600:22 ConditionalExpression "case 'local':" equivalent: a local selection falling through to the case of the known networks names no alias, which no public network matches, so it still names none.
-- src/node/config.ts:605:3-606:35 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
-- src/node/config.ts:1121:4-1122:31 ConditionalExpression "default:" equivalent: the default of a switch that has handled every voting rule is unreachable.
-- src/node/config.ts:1136:3-1137:41 ConditionalExpression "default:" equivalent: the default of a switch that has handled every write mode is unreachable.
-- src/node/config.ts:1172:6-1172:22 EqualityOperator "words.length <= 2" equivalent: alternatives is given one word or three, never two: the write modes that do not vote, and those of them open on a network, which are no-voting alone on main and test and three on dev and staging.
-- src/node/config.ts:1173:21-1173:23 StringLiteral "\"Stryker was here!\"" equivalent: a list of fewer than two words places no separator.
-- src/node/config.ts:1175:69-1175:71 StringLiteral "\"Stryker was here!\"" equivalent: the last word alone places no separator.
-- src/node/config.ts:1207:3-1208:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both reasons for a closure is unreachable.
-- src/node/config.ts:1221:66-1221:90 ConditionalExpression "false" equivalent: a local selection let through has no alias, whose rule is none, so it is not one that votes with peers and is still not refused.
-- src/node/config.ts:1221:83-1221:90 StringLiteral "\"\"" equivalent: no selection is of the kind "", so a local one is let through, and having no alias, whose rule is none, is still not refused.
+- src/node/config.ts:601:3-602:22 ConditionalExpression "case 'local':" equivalent: a local selection falling through to the case of the known networks names no alias, which no public network matches, so it still names none.
+- src/node/config.ts:607:3-608:35 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
+- src/node/config.ts:1131:4-1132:31 ConditionalExpression "default:" equivalent: the default of a switch that has handled every voting rule is unreachable.
+- src/node/config.ts:1146:3-1147:41 ConditionalExpression "default:" equivalent: the default of a switch that has handled every write mode is unreachable.
+- src/node/config.ts:1182:6-1182:22 EqualityOperator "words.length <= 2" equivalent: alternatives is given one word or three, never two: the write modes that do not vote, and those of them open on a network, which are no-voting alone on main and test and three on dev and staging.
+- src/node/config.ts:1183:21-1183:23 StringLiteral "\"Stryker was here!\"" equivalent: a list of fewer than two words places no separator.
+- src/node/config.ts:1185:69-1185:71 StringLiteral "\"Stryker was here!\"" equivalent: the last word alone places no separator.
+- src/node/config.ts:1217:3-1218:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both reasons for a closure is unreachable.
+- src/node/config.ts:1231:66-1231:90 ConditionalExpression "false" equivalent: a local selection let through has no alias, whose rule is none, so it is not one that votes with peers and is still not refused.
+- src/node/config.ts:1231:83-1231:90 StringLiteral "\"\"" equivalent: no selection is of the kind "", so a local one is let through, and having no alias, whose rule is none, is still not refused.
 - src/node/connections.ts:21:4-21:22 OptionalChaining "resolvePromise()" equivalent: a promise's executor runs as the promise is built, so the resolver is always set by the time it is called.
-- src/node/connections.ts:80:9-80:26 ConditionalExpression "true" equivalent: closing a connection already aborted only marks it aborted again and closes a socket that is already closing [Keeta TS] index.js:76206-76214, which does nothing.
+- src/node/connections.ts:80:9-80:26 ConditionalExpression "true" equivalent: closing a connection already aborted only marks it aborted again and closes a socket that is already closing [Keeta TS] index.js:80314-80322, which does nothing.
 - src/node/connections.ts:105:7-105:28 ConditionalExpression "true" equivalent: for a connection already tracked, the connection is not among those released, and #track answers its entry as it is.
-- src/node/connections.ts:106:8-106:38 ConditionalExpression "true" equivalent: the switch registers a WebSocket connection as it attaches it, on a socket already open [Keeta TS] index.js:76070-76083, 76119-76130, so a connection being unregistered is tracked or released, and one that is neither, which the original would track, never reaches here.
+- src/node/connections.ts:106:8-106:38 ConditionalExpression "true" equivalent: the switch registers a WebSocket connection as it attaches it, on a socket already open [Keeta TS] index.js:75710-75729, 80189-80200, so a connection being unregistered is tracked or released, and one that is neither, which the original would track, never reaches here.
 - src/node/connections.ts:124:3-124:37 CallExpression ";" equivalent: whether a connection is released is read only while it is not tracked, and it stops being tracked only as it is marked released again.
 - src/node/connections.ts:128:20-128:25 BooleanLiteral "true" equivalent: a registration marks its connection to be unregistered as it ends, and nothing reads the mark before: #settle returns while a registration is in flight, and #unregister, the only other caller of #track, never reaches it (see the entry for line 106).
-- src/node/peer-store.ts:59:44-59:175 ObjectLiteral "{}" equivalent: the loop below sets the count of every arena of PEER_ARENAS, so no starting zero is ever read.
+- src/node/peer-store.ts:61:44-61:194 ObjectLiteral "{}" equivalent: the loop below sets the count of every arena of PEER_ARENAS, so no starting zero is ever read.
 
 ## config
 
@@ -619,14 +619,14 @@ client's reason where the variable is not secret. The entries are:
 
 - src/node/admitted-staples.ts:37:6-37:30 ConditionalExpression "true" equivalent: a local selection has no alias, and the staples of no alias are none, so it still admits none.
 - src/node/config.ts:275:3-276:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled every kind of problem is unreachable.
-- src/node/config.ts:620:3-621:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
-- src/node/config.ts:817:15-817:17 StringLiteral "\"Stryker was here!\"" equivalent: a peer reaches this line only with at least two fields after its key, so the API endpoint is always given.
-- src/node/config.ts:817:25-817:27 StringLiteral "\"Stryker was here!\"" equivalent: a peer reaches this line only with at least two fields after its key, so the p2p endpoint is always given.
-- src/node/config.ts:948:3-949:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
-- src/node/config.ts:1084:3-1085:34 ConditionalExpression "default:" equivalent: the default of a switch that has handled both fee schedules is unreachable.
-- src/node/config.ts:1345:3-1346:35 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
-- src/node/config.ts:1357:3-1358:36 ConditionalExpression "default:" equivalent: the default of a switch that has handled both ways of receiving updates is unreachable.
-- src/node/config.ts:1404:6-1404:38 ConditionalExpression "true" equivalent: assigning an absent hook leaves admitWithoutQuorum undefined, which add() calls as undefined?.() and so checks the quorum [Keeta TS] index.js:72223.
+- src/node/config.ts:622:3-623:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
+- src/node/config.ts:819:15-819:17 StringLiteral "\"Stryker was here!\"" equivalent: a peer reaches this line only with at least two fields after its key, so the API endpoint is always given.
+- src/node/config.ts:819:25-819:27 StringLiteral "\"Stryker was here!\"" equivalent: a peer reaches this line only with at least two fields after its key, so the p2p endpoint is always given.
+- src/node/config.ts:958:3-959:33 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
+- src/node/config.ts:1094:3-1095:34 ConditionalExpression "default:" equivalent: the default of a switch that has handled both fee schedules is unreachable.
+- src/node/config.ts:1366:3-1367:35 ConditionalExpression "default:" equivalent: the default of a switch that has handled both kinds of network selection is unreachable.
+- src/node/config.ts:1378:3-1379:36 ConditionalExpression "default:" equivalent: the default of a switch that has handled both ways of receiving updates is unreachable.
+- src/node/config.ts:1413:6-1413:38 ConditionalExpression "true" equivalent: assigning an absent hook leaves admitWithoutQuorum undefined, which add() calls as undefined?.() and so checks the quorum [Keeta TS] index.js:72263.
 
 ## projection-backfill
 

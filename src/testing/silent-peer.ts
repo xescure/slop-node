@@ -2,23 +2,31 @@ import http from 'node:http';
 import { onTestFinished } from 'vitest';
 import type { Account } from '@keetanetwork/keetanet-client/lib/account.js';
 import { P2P_PATH } from '../node/peers.js';
-import { P2PInternals } from '../upstream/internals.js';
 
-/** A representative's endpoint that accepts a node's WebSocket and its greeting, and never greets back. */
+/**
+ * A representative's endpoint that takes a node's greeting, posted over HTTP
+ * as representatives reach each other [Keeta TS] index.js:76280-76311,
+ * 75456-75480, and never answers it.
+ */
 export type SilentPeer = {
 	/** The peer as KEETANET_LOCAL_NODE_MANUAL_PEERS names it, unsigned. */
 	readonly setting: string;
-	/** Resolves once a node that dialed the peer has greeted it, and so waits for the peer's greeting. */
+	/** Resolves once a node that dialed the peer has posted its greeting, and so waits for the answer. */
 	readonly greeted: Promise<void>;
 };
+
+const MESSAGE_PATH = '/api/p2p/message';
 
 /** Listens on the loopback interface until the test ends. */
 export async function startSilentPeer(key: Account): Promise<SilentPeer> {
 	const server = http.createServer();
-	const sockets = new P2PInternals.WebSocketServer({ server, path: P2P_PATH, maxPayload: P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES });
 	const greeted = new Promise<void>(function(resolve) {
-		sockets.on('connection', function(socket): void {
-			socket.once('message', resolve);
+		server.on('request', function(request: http.IncomingMessage): void {
+			if (request.method === 'POST' && request.url === MESSAGE_PATH) {
+				// Read, so that the sender's whole post arrives, and never answered.
+				request.resume();
+				resolve();
+			}
 		});
 	});
 	await new Promise<void>(function(resolve, reject) {
@@ -26,14 +34,6 @@ export async function startSilentPeer(key: Account): Promise<SilentPeer> {
 		server.listen(0, '127.0.0.1', resolve);
 	});
 	onTestFinished(async function() {
-		for (const socket of sockets.clients) {
-			socket.terminate();
-		}
-		await new Promise<void>(function(resolve) {
-			sockets.close(function() {
-				resolve();
-			});
-		});
 		server.closeAllConnections();
 		await new Promise<void>(function(resolve) {
 			server.close(function() {

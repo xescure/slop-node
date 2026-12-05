@@ -14,7 +14,7 @@ import type { SendOptions } from './support.js';
  * keys looked up in storage, before the heads. An idempotent key is the
  * account and the key together, and the lookup leaves out the block's own
  * hash.
- * [Keeta TS] index.js:71745-71776, 72077-72084, 72956-73030
+ * [Keeta TS] index.js:71785-71816, 72117-72124, 72996-73070
  */
 
 const DEV_NETWORK = KeetaNet.Client.Config.NetworkIDs.dev;

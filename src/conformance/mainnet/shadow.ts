@@ -102,7 +102,7 @@ export function shadowVote(staple: VoteStaple, ledger: Ledger): Promise<ShadowVo
  * The ledger's vote on the staple's blocks asked for beside the staple's
  * own permanent votes, as a temporary vote that skips the check of the
  * blocks' dates, once those votes hold more than a quarter of the voting
- * weight [Keeta TS] index.js:71853-71875, 72053-72063, 72134-72141; it
+ * weight [Keeta TS] index.js:71893-71915, 72093-72103, 72174-72181; it
  * must run with the clock at the staple's moment.
  */
 export function voteBesidePermanentVotes(staple: VoteStaple, ledger: Ledger): Promise<ShadowVote> {
@@ -171,7 +171,7 @@ function keyOf(account: GenericAccount | undefined): string {
 /*
  * A refusal names the first requirement that its principal does not meet,
  * with an absent target interpolated as "undefined".
- * [Keeta TS] index.js:72701-72707
+ * [Keeta TS] index.js:72741-72747
  */
 function refusalMessageOf(requirement: Requirement): string {
 	const flags = requirement.permissions.base.flags.join(', ');
@@ -208,7 +208,7 @@ function isSend(operation: BlockOperations): operation is BlockOperationSEND {
  * The requirements a SEND puts on the block's account, in upstream's order,
  * each completed as an account requirement is: the block's account is the
  * principal and ACCESS the permissions unless the entry names its own.
- * [Keeta TS] index.js:71229-71267, 71271-71281, 71426-71443
+ * [Keeta TS] index.js:71269-71307, 71311-71321, 71466-71483
  */
 export function sendRequirements(block: Block, operation: BlockOperationSEND): Requirement[] {
 	const access = new lib.Permissions(['ACCESS']);
@@ -239,7 +239,7 @@ function isSelfRequirement(requirement: Requirement): boolean {
  * that can be its own principal's, since a signer's requirements are made
  * only when the signer is not the account.
  * [Keeta TS 0.18.4] index.js:68490-68492
- * [Keeta TS] index.js:71452-71454
+ * [Keeta TS] index.js:71492-71494
  */
 function skippedAfterSelfRequirement(blocks: readonly Block[], refused: Requirement): boolean {
 	let listings = 0;
@@ -269,7 +269,7 @@ function skippedAfterSelfRequirement(blocks: readonly Block[], refused: Requirem
  * target, and never a SUBTRACT; it recorded the refused requirement, so no
  * earlier grant met it under that rule.
  * [Keeta TS 0.18.4] index.js:67901-67906
- * [Keeta TS] index.js:70813-70835
+ * [Keeta TS] index.js:70853-70875
  */
 function grantedUnderOldScope(blocks: readonly Block[], refused: Requirement, anchors: NetworkAnchors): boolean {
 	const firstRequiring = blocks.findIndex(function(_block, index): boolean {
@@ -292,7 +292,7 @@ function grantedUnderOldScope(blocks: readonly Block[], refused: Requirement, an
  * only vote is the trusted account's own, as upstream's genesis vote is. The
  * refused requirement is one of another account on either of them, since
  * the trusted account's own on its opening blocks are never recorded.
- * [Keeta TS] index.js:85075-85088, 71459-71467
+ * [Keeta TS] index.js:86863-86876, 71499-71507
  */
 function isTrustedAccountGenesis(staple: RefusedStaple, refused: Requirement, anchors: NetworkAnchors): boolean {
 	function opens(account: Account | GenericAccount): boolean {
@@ -315,7 +315,7 @@ const RECIPIENT_ACCESS_RELEASE = new Date('2026-05-23T16:44:23.024Z');
  * Every release from 0.10.5 through 0.16.2 lists only the sender's access on
  * the token for a SEND [Keeta TS 0.16.2] index.js:68008-68015; 0.18.0 adds the
  * recipient's [Keeta TS 0.18.0] index.js:68263-68279, as every later release
- * does [Keeta TS] index.js:71258-71267, 71271-71281. No representative can have
+ * does [Keeta TS] index.js:71298-71307, 71311-71321. No representative can have
  * run 0.18.0 before it was published, so a staple whose every vote is older
  * was voted without it. Before 0.19, only a SEND named an account other than a
  * block's own or its signer as the principal of a requirement on a token, so a
@@ -324,7 +324,7 @@ const RECIPIENT_ACCESS_RELEASE = new Date('2026-05-23T16:44:23.024Z');
  * well, which this reason leaves unexplained, as it asks for a SEND that lists
  * the requirement. A recipient listed after a self requirement in every SEND
  * is the early return's instead.
- * [Keeta TS] index.js:71268-71410, 71426-71437
+ * [Keeta TS] index.js:71308-71450, 71466-71477
  */
 function requiredOnlyOfRecipient(staple: RefusedStaple, refused: Requirement): boolean {
 	const votedBeforeRelease = staple.votes.length > 0 && staple.votes.every(function(vote): boolean {
@@ -360,7 +360,7 @@ function explains(reason: PermissionRefusalReason, staple: RefusedStaple, refuse
 	}
 }
 
-/** How far from the moment a temporary vote is issued a block may be dated [Keeta TS] index.js:73045-73057. */
+/** How far from the moment a temporary vote is issued a block may be dated [Keeta TS] index.js:73085-73097. */
 export const BLOCK_DATE_WINDOW_MILLISECONDS: number = 5 * 60_000;
 
 /*
@@ -368,7 +368,7 @@ export const BLOCK_DATE_WINDOW_MILLISECONDS: number = 5 * 60_000;
  * blocks has validated, and only for a temporary vote asked for on its own:
  * a vote asked for beside temporary votes is permanent and issued without
  * the check, as is a temporary one asked for beside permanent votes alone
- * [Keeta TS] index.js:71853-71875, 72134-72141, 72142-72172, 73039-73057;
+ * [Keeta TS] index.js:71893-71915, 72174-72181, 72182-72212, 73079-73097;
  * 0.18.4 checks the same [Keeta TS 0.18.4] index.js:70013-70025. A staple
  * whose block is dated more than the window before its earliest vote was
  * therefore voted on through one of those, as its blocks were older than

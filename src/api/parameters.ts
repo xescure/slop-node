@@ -13,7 +13,7 @@ export type LedgerReader = Parameters<Parameters<Ledger['runReadOnly']>[1]>[0];
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 type Letter = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z';
 
-/** A character of an RFC 9110 token [Keeta TS] index.js:74634. */
+/** A character of an RFC 9110 token [Keeta TS] index.js:74747. */
 type TokenCharacter = Digit | Letter | Uppercase<Letter> | '!' | '#' | '$' | '%' | '&' | '\'' | '*' | '+' | '-' | '.' | '^' | '_' | '`' | '|' | '~';
 
 /**
@@ -30,7 +30,7 @@ type TokenOf<Remaining extends string, Name extends string> = Remaining extends 
 /**
  * The name, if it is a literal RFC 9110 token, and otherwise a type it cannot
  * have: the request's timing throws TIMING_INVALID_NAME at run time for a
- * section named by anything else [Keeta TS] index.js:74662-74664. Each
+ * section named by anything else [Keeta TS] index.js:74775-74777. Each
  * member of a union is checked on its own.
  */
 type TimingName<Name extends string> = Name extends string ? TokenOf<Name, Name> : never;
@@ -103,7 +103,7 @@ function parseSide<Side extends string>(query: APIRequest['query'], sides: reado
 
 /**
  * Which ledger to read: the main ledger unless the request names the side
- * ledger [Keeta TS] index.js:70646-70651, 61025-61036; any other side is
+ * ledger [Keeta TS] index.js:70686-70691, 61025-61036; any other side is
  * refused as a representative refuses it.
  * [node-lite] adapted from ledgerSelector.
  */
@@ -116,7 +116,7 @@ export function parseLedgerStorage(query: APIRequest['query']): LedgerStorage {
  * the client does for the blocks of an account it recovers
  * [Keeta TS] index.js:61628-61630; the ledger passes the choice on to its
  * storage, which reads both as it does for its own checks
- * [Keeta TS] index.js:72332-72335, 72080, 72107.
+ * [Keeta TS] index.js:72372-72375, 72120, 72147.
  */
 export function parseLedgerSelector(query: APIRequest['query']): LedgerSelector {
 	return(parseSide(query, LEDGER_SELECTORS));

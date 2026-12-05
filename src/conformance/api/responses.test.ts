@@ -355,7 +355,7 @@ describe('the values the responses carry', function() {
 
 const START = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
 
-/** A staple travels between peers with this many hops left [Keeta TS] index.js:74523. */
+/** A staple travels between peers with this many hops left [Keeta TS] index.js:80015, 74702. */
 const ADD_MESSAGE_TTL = 30;
 
 /** The client sends every block, vote, quote and staple as the base64 of its bytes. */
@@ -489,9 +489,9 @@ describe('requests and responses of the POST routes, built locally', function() 
 			stats: { kv: null }
 		});
 		const staple = await confirmedStaple([block], [representative]);
-		// [Keeta TS] index.js:74520-74523, 77011-77015
+		// [Keeta TS] index.js:74699-74704, 80332-80370
 		const message = JSON.stringify({ id: staple.blocksHash.toString(), add: base64(staple.toBytes()), ttl: ADD_MESSAGE_TTL });
-		// [Keeta TS] index.js:76422-76426
+		// [Keeta TS] index.js:75467-75471
 		const request = { message, greeting: await node.switch.getOutgoingGreetingInfo() };
 
 		expect(lib.P2P.parseJSONMessage(Buffer.from(message))).toMatchObject({ valid: true, type: 'add' });

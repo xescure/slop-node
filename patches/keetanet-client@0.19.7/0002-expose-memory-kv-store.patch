@@ -16,7 +16,7 @@ Applies with "patch -p1" from the package root, after 0001.
 
 --- a/client/index.js
 +++ b/client/index.js
-@@ -69416,6 +69416,7 @@
+@@ -69419,6 +69419,7 @@
  const Certificate = __importStar(__webpack_require__(5661));
  const common_1 = __webpack_require__(5663);
  const effects_1 = __webpack_require__(7346);
@@ -24,7 +24,7 @@ Applies with "patch -p1" from the package root, after 0001.
  exports["default"] = {
      /**
       * The `Account` module provides functionality for managing key pairs
-@@ -69432,6 +69433,9 @@
+@@ -69435,6 +69436,9 @@
          addTimeStatistic: common_1.addTimeStatistic,
          IdempotentKey: ledger_1.IdempotentKey
      },
@@ -36,7 +36,7 @@ Applies with "patch -p1" from the package root, after 0001.
      P2P: p2p_1.default,
 --- a/client/index.d.ts
 +++ b/client/index.d.ts
-@@ -1492,6 +1492,9 @@
+@@ -1498,6 +1498,9 @@
          addTimeStatistic: typeof import("../lib/ledger/common").addTimeStatistic;
          IdempotentKey: typeof import("../lib/ledger").IdempotentKey;
      };

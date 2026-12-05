@@ -22,7 +22,7 @@ function blocksOf(payload: Payload): Block[] {
  * The node's vote for the blocks: a temporary vote, or a permanent one when
  * the request carries the other representatives' votes, paid for with the
  * fee its quote states when it carries one [Keeta TS] index.js:62048-62062,
- * 71837-71840.
+ * 71877-71880.
  * [node-lite] adapted from createNewVote.
  */
 async function createVote(request: APIRequest, body: unknown): Promise<DeclaredResult<DeclaredVoteGroup['_root']['POST']>> {
@@ -40,7 +40,7 @@ async function createVote(request: APIRequest, body: unknown): Promise<DeclaredR
 }
 
 /**
- * The fee the node charges for voting for the blocks [Keeta TS] index.js:72181-72185.
+ * The fee the node charges for voting for the blocks [Keeta TS] index.js:72221-72225.
  * [node-lite] adapted from createNewQuote.
  */
 async function createVoteQuote(request: APIRequest, body: unknown): Promise<DeclaredResult<DeclaredVoteGroup['quote']['POST']>> {

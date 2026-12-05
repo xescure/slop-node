@@ -1,9 +1,9 @@
 // Upstream's own default for the number of history entries per request.
-// [Keeta TS] index.js:72362
+// [Keeta TS] index.js:72402
 export const DEFAULT_HISTORY_LIMIT = 25;
 
 // The largest page upstream's only caller ever asks for.
-// [Keeta TS] index.js:72480-72488
+// [Keeta TS] index.js:72520-72528
 export const DEFAULT_VOTES_PER_PAGE = 200;
 
 /**

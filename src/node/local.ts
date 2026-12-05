@@ -25,7 +25,7 @@ import { close, listen } from './server.js';
 import type { Listening, ListenTarget } from './server.js';
 import { NodeStats } from './stats.js';
 import { SwitchStore } from './switch-store.js';
-import { recordDialedGreetings, VerifiedPeerStore } from './verified-peers.js';
+import { VerifiedPeerStore } from './verified-peers.js';
 import { recordNoTiming } from './timing.js';
 
 export type { ApiErrorResponse, LocalNodeConfig } from '@keetanetwork/keetanet-client/lib/node/local.js';
@@ -52,7 +52,7 @@ const PREFLIGHT_STATUS = 200;
 
 /**
  * Twice the largest message a peer may send over the WebSocket
- * [Keeta TS] index.js:75510, leaving room for the escaping of a message that
+ * [Keeta TS] index.js:80025, leaving room for the escaping of a message that
  * a peer posts over HTTP inside a JSON string.
  */
 const REQUEST_BODY_LIMIT_BYTES = 32 * 1024 * 1024;
@@ -199,9 +199,9 @@ function needsAdvertising(config: LocalNodeConfig): boolean {
 }
 
 /**
- * The switch dials each manual peer as it is added [Keeta TS] index.js:76692-76736,
- * which Node does as it is constructed [Keeta TS] index.js:74410-74416, and greets
- * it with the node's endpoints [Keeta TS] index.js:78313-78330, which a node
+ * The switch dials each manual peer as it is added [Keeta TS] index.js:75524-75577,
+ * which Node does as it is constructed [Keeta TS] index.js:74457-74463, and greets
+ * it with the node's endpoints [Keeta TS] index.js:76048-76065, which a node
  * that advertises where it listens does not know yet; the peers are added once
  * it runs.
  */
@@ -249,7 +249,6 @@ export class LocalNode extends ClientNode {
 		this.#switchStore = new SwitchStore(this.switch.config.kv);
 		this.#verifiedPeers = new VerifiedPeerStore(this.#switchStore);
 		this.switch.config.kv = this.#verifiedPeers;
-		recordDialedGreetings(this.switch, this.#verifiedPeers);
 		// Outside production Express answers a failure that escapes every handler with its stack.
 		this.#app.set('env', 'production');
 	}
@@ -369,9 +368,9 @@ export class LocalNode extends ClientNode {
 	 * are configured, so that the node describes itself to peers correctly,
 	 * then serves peers on "/p2p" unless told not to or its network is closed
 	 * to peers, dials its manual peers, and starts bootstrapping from its
-	 * peers. A peer's greeting on "/p2p" would make it a peer the node
-	 * broadcasts to [Keeta TS] index.js:77151, 78426-78433, and one it
-	 * remembers.
+	 * peers. A peer's greeting would make it a peer the node dials and
+	 * broadcasts to [Keeta TS] index.js:76190, 78464-78480, 77139-77239, and
+	 * one it remembers.
 	 */
 	override async run(options?: RunOptions): Promise<void> {
 		if (this.#running) {
@@ -416,7 +415,7 @@ export class LocalNode extends ClientNode {
 	 * refuse them first (getConfigFromEnv, refuseRememberedPeers), but a node
 	 * built in code reaches here with whatever it was given, and the switch
 	 * dials both its manual peers and those its store remembers as it runs
-	 * [Keeta TS] index.js:76583-76685, 76692-76736.
+	 * [Keeta TS] index.js:79576-79670, 75524-75577.
 	 */
 	async #refusePeersWhereClosed(): Promise<void> {
 		const network = nodeNetworkClosedToP2P(this.config.network, this.ledger.ledgerWriteMode);
@@ -434,18 +433,21 @@ export class LocalNode extends ClientNode {
 	}
 
 	/**
-	 * The switch logs and skips a manual peer whose endpoints its address
-	 * policy refuses, and dials the others [Keeta TS] index.js:76692-76699,
-	 * so a node would otherwise start without a peer it was given and say so
-	 * only in its log. A manual peer may use a private address, and only an
+	 * The switch logs and skips a manual peer that names another network or
+	 * whose endpoints its address policy refuses, and dials the others
+	 * [Keeta TS] index.js:75529-75535, 79115-79122, so a node would otherwise
+	 * start without a peer it was given and say so only in its log. A manual peer may use a private address, and only an
 	 * https and wss endpoint on an allowed port, unless the policy is lifted
-	 * [Keeta TS] index.js:85158-85253.
+	 * [Keeta TS] index.js:86946-87041.
 	 */
 	#refuseManualPeersTheSwitchRefuses(): void {
 		const { allowPrivatePeerEndpoints, allowedPeerPorts } = this.switch.config;
 		for (const peer of this.config.manualPeers ?? []) {
 			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
 				continue;
+			}
+			if (peer.network !== undefined && peer.network !== this.config.network) {
+				throw(new LocalNodeError({ kind: 'manual-peer-on-another-network', key: peer.key.publicKeyString.get(), peerNetwork: peer.network, network: this.config.network }));
 			}
 			const reason = P2PInternals.checkPeerEndpoints(peer.endpoints, { manual: true, allowPrivate: allowPrivatePeerEndpoints, allowedPorts: allowedPeerPorts });
 			if (reason !== null) {
@@ -458,7 +460,7 @@ export class LocalNode extends ClientNode {
 		return(nodeNetworkClosedToP2P(this.config.network, this.ledger.ledgerWriteMode) === undefined);
 	}
 
-	/** A ledger that is read-only adds nothing, bootstrapped or not [Keeta TS] index.js:72188-72190. */
+	/** A ledger that is read-only adds nothing, bootstrapped or not [Keeta TS] index.js:72228-72230. */
 	#startBootstrap(): BootstrapClient | undefined {
 		const mode = this.ledger.ledgerWriteMode;
 		switch (mode) {
@@ -488,7 +490,7 @@ export class LocalNode extends ClientNode {
 	/**
 	 * Unlike Node.main, success does not end the process: run returns once the
 	 * node listens, and the node then serves until it is stopped. A failure to
-	 * start ends the process as Node.main does [Keeta TS] index.js:74359-74367.
+	 * start ends the process as Node.main does [Keeta TS] index.js:74405-74413.
 	 */
 	static override main(config: LocalNodeConfig): void {
 		const node = new LocalNode(config);
@@ -501,7 +503,7 @@ export class LocalNode extends ClientNode {
 	/**
 	 * Stops bootstrapping, then serving peers and requests, waiting for the
 	 * requests in flight, then stops the node, whose switch stops checking in
-	 * with manual peers [Keeta TS] index.js:76740-76744, and waits until the
+	 * with manual peers [Keeta TS] index.js:75585-75588, and waits until the
 	 * switch is done with every message peers delivered, over a WebSocket or
 	 * posted over HTTP, then with every connection, and then with the node's
 	 * store, so that the storage can be closed after. A check-in that its

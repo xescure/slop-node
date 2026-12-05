@@ -5,7 +5,7 @@ import type { P2PConnection } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { VoteStaple } from '@keetanetwork/keetanet-client/lib/vote.js';
 import { firstDifference } from '../conformance/mainnet/dump.js';
 import { publishedStaple, SPENDER, SPENDING, useClusters } from '../testing/cluster.js';
-import type { Cluster, ClusterMember, JoinerMode, PreferUpdates, RepresentativeFee } from '../testing/cluster.js';
+import type { Cluster, ClusterMember, JoinerMode, RepresentativeFee } from '../testing/cluster.js';
 import { outlastBroadcastGrace, watchOpenHandles } from '../testing/open-handles.js';
 import { RECEIVER, STORAGES_UNDER_TEST } from '../testing/sdk.js';
 import type { StorageUnderTest } from '../testing/sdk.js';
@@ -105,7 +105,7 @@ type Listener = {
 	readonly close: () => void;
 };
 
-/** The switch sends its messages as text frames [Keeta TS] index.js:76193. */
+/** The switch sends its messages as text frames [Keeta TS] index.js:80301. */
 function addOf(data: unknown): string | undefined {
 	if (typeof data !== 'string') {
 		return(undefined);
@@ -119,9 +119,9 @@ function addOf(data: unknown): string | undefined {
 
 /**
  * A participant connected to the member's /p2p WebSocket, greeting it with a
- * filter on the account [Keeta TS] index.js:78444-78449, once the switch has
+ * filter on the account [Keeta TS] index.js:76164-76168, once the switch has
  * registered the connection, which it does once it has handled the greeting
- * [Keeta TS] index.js:76103-76133, 76806-76850.
+ * [Keeta TS] index.js:80178-80203, 75976-76030.
  */
 async function listen(member: ClusterMember, filter: Account): Promise<Listener> {
 	const node = member.node;
@@ -177,7 +177,7 @@ async function listen(member: ClusterMember, filter: Account): Promise<Listener>
 	});
 }
 
-/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:77059-77064. */
+/** Resolves once the switch has kept a staple from a connection whose filter it does not pass [Keeta TS] index.js:76642-76648. */
 function filteredOnce(member: ClusterMember): Promise<void> {
 	const stats = member.node.stats;
 	const increment = stats.incr.bind(stats);
@@ -192,18 +192,16 @@ function filteredOnce(member: ClusterMember): Promise<void> {
 }
 
 describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: StorageUnderTest) {
-	test.each([
-		{ transport: 'the WebSocket', preferUpdates: 'websocket' },
-		{ transport: 'HTTP republish', preferUpdates: 'http' }
-	] as const satisfies readonly { readonly transport: string; readonly preferUpdates: PreferUpdates }[])('know each other over $transport, and each applies a send voted by all of them, reaching one state', async function({ preferUpdates }) {
-		const cluster = await clusters.start({ storage, weights: EQUAL_WEIGHTS, preferUpdates });
+	/* Representatives reach each other over HTTP, and each advertises that it prefers it [Keeta TS] index.js:76280-76311, 76084. */
+	test('know each other over HTTP, and each applies a send voted by all of them, reaching one state', async function() {
+		const cluster = await clusters.start({ storage, weights: EQUAL_WEIGHTS });
 		const representatives = cluster.representatives;
 		for (const member of representatives) {
 			expect(await knownPeersOf(member)).toEqual(keysOf(representatives.filter(function(other): boolean {
 				return(other !== member);
 			})));
 			for (const peer of await member.node.switch.peers()) {
-				expect(peer).toMatchObject({ kind: lib.Node.Kind.REPRESENTATIVE, preferUpdates });
+				expect(peer).toMatchObject({ kind: lib.Node.Kind.REPRESENTATIVE, preferUpdates: 'http' });
 			}
 		}
 
@@ -274,9 +272,9 @@ describe.each(STORAGES_UNDER_TEST)('representatives on %s', function(storage: St
 
 		/*
 		 * Its peers back off from a representative they failed to reach, for up
-		 * to a minute once they had reached it [Keeta TS] index.js:75490,
-		 * 78491-78507, and their broadcasts skip it meanwhile
-		 * [Keeta TS] index.js:77334-77343, 77357, so whether they pass it a staple
+		 * to a minute once they had reached it [Keeta TS] index.js:75138-75140,
+		 * 76247-76264, and their broadcasts skip it meanwhile
+		 * [Keeta TS] index.js:77185, so whether they pass it a staple
 		 * this soon is not asserted; it votes for the staple all the same.
 		 */
 		expect(issuersOf(healed)).toEqual(keysOf(cluster.representatives));

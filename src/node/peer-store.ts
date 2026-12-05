@@ -4,15 +4,16 @@ import type { EnvironmentConfig } from './config.js';
 
 /**
  * The arenas of its key-value store in which the switch keeps peers: those it
- * has verified and those that greeted it [Keeta TS] index.js:76599-76616, 77720, 77812,
- * when it last saw each [Keeta TS] index.js:77980, the connections it can
- * reopen [Keeta TS] index.js:76249-76261, 76838, 77919-77930, when it last
- * dialed each manual peer [Keeta TS] index.js:76703-76710, the filters
- * peers' connections asked for [Keeta TS] index.js:78447, 78737, and the
- * endpoints of the peers it dropped, which it does not learn again for a day
- * [Keeta TS] index.js:77774-77788, 77678-77684, 75452.
+ * has reached and those it learned of [Keeta TS] index.js:79437, 79365, when
+ * it learned and last saw each [Keeta TS] index.js:79368, 79970, the
+ * connections it can reopen [Keeta TS] index.js:75261-75273, 76012,
+ * 75909-75920, when it last dialed each manual peer
+ * [Keeta TS] index.js:79694-79716, the filters peers' connections asked for
+ * [Keeta TS] index.js:76201, 76742, and the endpoints of the peers it
+ * dropped, which it does not learn again for a day
+ * [Keeta TS] index.js:79399-79416, 79285-79289, 75146.
  */
-export const PEER_ARENAS = ['knownPeers', 'potentialPeers', 'lastSeenPeers', 'connectedPeers', 'manualPeerCheckIn', 'messageFilters', 'droppedPeers'] as const;
+export const PEER_ARENAS = ['knownPeers', 'potentialPeers', 'lastSeenPeers', 'peersLearnedAt', 'connectedPeers', 'manualPeerCheckIn', 'messageFilters', 'droppedPeers'] as const;
 
 export type PeerArena = typeof PEER_ARENAS[number];
 
@@ -32,7 +33,8 @@ export async function rememberedPeerArenas(kv: KVStorageProviderAPI): Promise<Pe
 
 /**
  * The switch dials and broadcasts to the peers its store remembers, whatever
- * the environment names [Keeta TS] index.js:76583-76685, 77297-77478, so a node
+ * the environment names [Keeta TS] index.js:79576-79670, 77139-77239,
+ * 78464-78480, so a node
  * whose network is closed to its peer-to-peer surface (networkClosedToP2P)
  * refuses to start with any.
  */
@@ -56,7 +58,7 @@ export async function forgetPeers(kv: KVStorageProviderAPI): Promise<PeerEntryCo
 		}
 		return([arena, keys.length]);
 	}));
-	const counts: Record<PeerArena, number> = { knownPeers: 0, potentialPeers: 0, lastSeenPeers: 0, connectedPeers: 0, manualPeerCheckIn: 0, messageFilters: 0, droppedPeers: 0 };
+	const counts: Record<PeerArena, number> = { knownPeers: 0, potentialPeers: 0, lastSeenPeers: 0, peersLearnedAt: 0, connectedPeers: 0, manualPeerCheckIn: 0, messageFilters: 0, droppedPeers: 0 };
 	for (const [arena, count] of removed) {
 		counts[arena] = count;
 	}

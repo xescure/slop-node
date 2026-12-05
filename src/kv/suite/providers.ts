@@ -2,6 +2,7 @@ import type { KVStorageProviderAPI } from '@keetanetwork/keetanet-client/lib/kv/
 import { PostgresInstances } from '../../testing/postgres-instances.js';
 import { KVInternals } from '../../upstream/internals.js';
 import { PostgresKVStorage } from '../postgres.js';
+import { EXPIRING_ARENA } from './support.js';
 import type { KVProviderUnderTest } from './types.js';
 
 const postgresInstances = new PostgresInstances(function(database): PostgresKVStorage {
@@ -13,10 +14,11 @@ export const providersUnderTest: readonly KVProviderUnderTest[] = [
 	{
 		name: 'upstream memory',
 		expiredEntries: 'forgotten-on-read',
-		existingKeyRefusal: { message: 'unable to exclusively create this item, already exists' },
+		existingKeyRefusal: { code: 'KV_KEY_ALREADY_EXISTS' },
+		ttlArenas: 'declared',
 		sharing: { kind: 'process-local' },
 		create: function(): Promise<KVStorageProviderAPI> {
-			return(Promise.resolve(new KVInternals.KVStorageProviderMemory()));
+			return(Promise.resolve(new KVInternals.KVStorageProviderMemory({ ttlArenas: [EXPIRING_ARENA] })));
 		},
 		destroy: function(): Promise<void> {
 			return(Promise.resolve());
@@ -26,6 +28,7 @@ export const providersUnderTest: readonly KVProviderUnderTest[] = [
 		name: 'postgres',
 		expiredEntries: 'absent',
 		existingKeyRefusal: { code: 'KV_KEY_ALREADY_EXISTS' },
+		ttlArenas: 'any',
 		sharing: {
 			kind: 'shared',
 			openSibling: function(store: KVStorageProviderAPI): Promise<KVStorageProviderAPI> {

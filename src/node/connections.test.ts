@@ -88,13 +88,19 @@ async function harness(): Promise<Harness> {
 type PeerSocket = Registered & { readonly socket: WebSocket };
 
 /** A socket opened to the switch, which the switch registers as it opens; a greeted one's registration ends with the greeting. */
+/**
+ * The account a listener filters on: a WebSocket serves only a participant
+ * whose first greeting names one [Keeta TS] index.js:76344-76367.
+ */
+const LISTENED_ACCOUNT = lib.Account.fromSeed('0000000000000000000000000000000000000000000000000000000000000007', 0).publicKeyString.get();
+
 async function socketTo(served: Harness, greeted: boolean): Promise<PeerSocket> {
 	const index = served.registrations.length;
 	const socket = new WebSocket(served.url);
 	await opened(socket);
 	const { connection, registered } = requireAt(served.registrations, index);
 	if (greeted) {
-		socket.send(JSON.stringify({ id: `greeting-${String(index)}`, greeting: { kind: lib.Node.Kind.PARTICIPANT }, ttl: 0 }));
+		socket.send(JSON.stringify({ id: `greeting-${String(index)}`, greeting: { kind: lib.Node.Kind.PARTICIPANT, filter: LISTENED_ACCOUNT }, ttl: 0 }));
 		await registered;
 	}
 	return({ socket, connection, registered });

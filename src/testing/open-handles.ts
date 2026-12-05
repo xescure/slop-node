@@ -73,14 +73,14 @@ export function watchOpenHandles(): OpenHandleWatch {
 
 /**
  * How long a broadcast's grace period lasts once a representative it dialed
- * has acknowledged it [Keeta TS] index.js:75533.
+ * has acknowledged it [Keeta TS] index.js:76839.
  */
 const BROADCAST_ACK_GRACE_MILLISECONDS = 500;
 
 /**
  * Resolves once a timer the switch started for a broadcast's grace period has
  * run out. A send acknowledged after the broadcast stopped waiting starts one
- * that nothing clears [Keeta TS] index.js:77189-77205, 77486-77488, so it is
+ * that nothing clears [Keeta TS] index.js:77067-77083, 77343-77345, so it is
  * released only when it fires.
  */
 export function outlastBroadcastGrace(): Promise<void> {

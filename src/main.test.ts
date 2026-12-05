@@ -28,7 +28,7 @@ const NODE: Environment = {
 /** Peers of a test listen on loopback, over http and ws, which the switch refuses unless its address policy is lifted. */
 const PEERING: Environment = { KEETANET_LOCAL_NODE_ALLOW_PRIVATE_PEER_ENDPOINTS: 'true' };
 
-/** What the switch logs as it starts with its address policy lifted [Keeta TS] index.js:76390. */
+/** What the switch logs as it starts with its address policy lifted [Keeta TS] index.js:75448. */
 const POLICY_LIFTED_LINE = 'ERROR P2P: p2p.allowPrivatePeerEndpoints is enabled: peers on any scheme, port and address will be contacted\n';
 
 const GENESIS: Environment = {
@@ -108,38 +108,45 @@ describe('slop-node run with peers', function() {
 		}
 	}
 
+	/*
+	 * A broadcast dials only the peers the node has reached, and the peer
+	 * monitor dials the others it learned of, a few each run
+	 * [Keeta TS] index.js:77155, 78464-78480. So staples are published to
+	 * the node configured with the other, which its broadcasts dial at once.
+	 */
 	test.each(STORAGES_UNDER_TEST)('peers two nodes configured by their environment alone, on %s, so that a staple published to one applies on the other', async function(storage) {
-		const first = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment(storage) });
+		const first = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment(storage), ...SWITCH_LOG });
 		const [, firstAPI = ''] = await first.printed(API_LINE);
 		const [, firstPeer = ''] = await first.printed(PEER_LINE);
-		const firstKey = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 0).publicKeyString.get();
+		const firstRepresentative = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 0);
+		const firstKey = firstRepresentative.publicKeyString.get();
 		expect(firstPeer.startsWith(`${firstKey}@${firstAPI}|`)).toBe(true);
 
 		const secondRepresentative = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1);
 		const second = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment(storage), ...SWITCH_LOG, KEETANET_LOCAL_NODE_SEED_INDEX: '1', KEETANET_LOCAL_NODE_MANUAL_PEERS: firstPeer });
 		const [, secondAPI = ''] = await second.printed(API_LINE);
 		expect(second.stdout()).toContain('manual peers: 1\n');
-		// The switch records the peer it dialed once the peer has greeted it with the key it dialed [Keeta TS] index.js:78420-78425, 77810-77815.
+		// The switch records the peer it dialed once the peer answers its greeting with the key it dialed [Keeta TS] index.js:76110-76143, 75865-75874.
 		await second.printed(new RegExp(`Added knownPeer: ${firstKey}$`, 'm'));
 
-		const holder = nodes.userClient(endpointOf(firstAPI, lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 0)), TRUSTED_SIGNER);
+		const holder = nodes.userClient(endpointOf(secondAPI, secondRepresentative), TRUSTED_SIGNER);
 		const initialized = await holder.initializeNetwork({ addSupplyAmount: SUPPLY });
 		expect(initialized.publish).toBe(true);
 		/*
-		 * A node weighs a staple's votes before it would defer it
-		 * [Keeta TS] index.js:72221-72226, and the weight that votes for the
-		 * send is the weight genesis delegates. A node still adding genesis
-		 * refuses the send, which then reaches it only by its next bootstrap,
-		 * a minute later, so the send waits until genesis is added there.
+		 * A node weighs a staple's votes before it would defer it, and the
+		 * weight that votes for the send is the weight genesis delegates. A
+		 * node still adding genesis refuses the send, which then reaches it
+		 * only by its next bootstrap, a minute later, so the send waits
+		 * until genesis is added there, which the node says as it passes
+		 * the staple on.
 		 */
-		await second.printed(new RegExp(`\\[${initialized.voteStaple.blocksHash.toString()}\\] Sending message add`));
+		await first.printed(new RegExp(`\\[${initialized.voteStaple.blocksHash.toString()}\\] Sending message add`));
 		const sent = await holder.send(RECEIVER, 100n, holder.baseToken);
 		if (sent.from !== 'direct') {
 			throw(new Error('the client published through a publish aid'));
 		}
-		// A node passes a staple on to its own peers once it has added it [Keeta TS] index.js:74528-74554, 74579-74582, 76977-76978.
-		await second.printed(new RegExp(`\\[${sent.voteStaple.blocksHash.toString()}\\] Sending message add`));
-		const observer = nodes.userClient(endpointOf(secondAPI, secondRepresentative), null);
+		await first.printed(new RegExp(`\\[${sent.voteStaple.blocksHash.toString()}\\] Sending message add`));
+		const observer = nodes.userClient(endpointOf(firstAPI, firstRepresentative), null);
 		expect(await observer.client.getBalance(RECEIVER, holder.baseToken)).toBe(100n);
 
 		second.signal('SIGTERM');
@@ -149,9 +156,9 @@ describe('slop-node run with peers', function() {
 	});
 
 	/*
-	 * The switch keeps its peers in its store [Keeta TS] index.js:76703-76710, 77980,
+	 * The switch keeps its peers in its store [Keeta TS] index.js:79437, 79970,
 	 * and dials and broadcasts to them whatever the environment names
-	 * [Keeta TS] index.js:76583-76685, 77297-77478.
+	 * [Keeta TS] index.js:79576-79670, 77139-77239.
 	 */
 	test('refuses to vote on dev with the peers it remembers from following it, until they are cleared', async function() {
 		const port = await closedPort();
@@ -177,7 +184,7 @@ describe('slop-node run with peers', function() {
 
 		const clearing = startCLI(['clear-peers'], dev);
 		expect(await clearing.exited).toEqual({ code: 0, signal: null });
-		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\ncleared droppedPeers: 0\n');
+		expect(clearing.stdout()).toBe('cleared knownPeers: 0\ncleared potentialPeers: 0\ncleared lastSeenPeers: 1\ncleared peersLearnedAt: 0\ncleared connectedPeers: 0\ncleared manualPeerCheckIn: 1\ncleared messageFilters: 0\ncleared droppedPeers: 0\n');
 
 		const cleared = startCLI(['run'], dev);
 		await cleared.printed(API_LINE);
@@ -192,7 +199,7 @@ describe('slop-node run with peers', function() {
 		expect(cli.stderr()).toBe('slop-node: clear-peers needs KEETANET_LOCAL_NODE_POSTGRES_URL: a node in memory forgets its peers when it stops\n');
 	});
 
-	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:75892-75903, 74432-74435. */
+	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:80053-80064, 74479-74482. */
 	test('stops cleanly on SIGTERM while a peer it dialed has not greeted it', async function() {
 		const peer = await startSilentPeer(lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1));
 		const cli = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment('postgres'), KEETANET_LOCAL_NODE_MANUAL_PEERS: peer.setting });
@@ -361,53 +368,40 @@ describe('slop-node with the JSON log format', function() {
 	});
 });
 
-/** A representative's manual peer that nothing listens for. */
-async function unreachablePeer(): Promise<string> {
-	const port = await closedPort();
-	const key = lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1).publicKeyString.get();
-	return(`${key}@http://127.0.0.1:${String(port)}/api|ws://127.0.0.1:${String(port)}/p2p`);
-}
-
 /**
  * Node.js options that load, before the command, a module that makes a
  * promise rejection nothing handles as the node's HTTP server starts
  * listening or closing. Listening is delayed by a turn of the event loop, so
  * that Node.js has dealt with the rejection before the node listens.
  */
-type ServerMoment = 'listen' | 'close';
+type ServerMoment = 'listen' | 'close' | 'serving';
 
-const CALL_THROUGH: Readonly<Record<ServerMoment, string>> = {
-	listen: 'setImmediate(() => original.apply(this, input)); return(this);',
-	close: 'return(original.apply(this, input));'
+/** The server method each moment hooks, and what the hook does around it. */
+const HOOKS: Readonly<Record<ServerMoment, { readonly method: 'listen' | 'close'; readonly body: string }>> = {
+	listen: { method: 'listen', body: 'Promise.reject(new Error("a rejection nothing handles, at listen")); setImmediate(() => original.apply(this, input)); return(this);' },
+	close: { method: 'close', body: 'Promise.reject(new Error("a rejection nothing handles, at close")); return(original.apply(this, input));' },
+	serving: { method: 'listen', body: 'this.once("listening", () => setTimeout(() => Promise.reject(new Error("a rejection nothing handles, while serving")), 200)); return(original.apply(this, input));' }
 };
 
 function rejectingAt(moment: ServerMoment): Environment {
+	const { method, body } = HOOKS[moment];
 	const source = [
 		'import http from "node:http";',
-		`const original = http.Server.prototype.${moment};`,
-		`http.Server.prototype.${moment} = function(...input) {`,
-		`	Promise.reject(new Error("a rejection nothing handles, at ${moment}"));`,
-		`	${CALL_THROUGH[moment]}`,
+		`const original = http.Server.prototype.${method};`,
+		`http.Server.prototype.${method} = function(...input) {`,
+		`	${body}`,
 		'};'
 	].join('\n');
 	return({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(source)}` });
 }
 
 describe('slop-node and failures nothing handles', function() {
-	/* The switch checks in with a manual peer as the node runs, writing to the store without waiting for the write [Keeta TS] index.js:76702-76732. */
-	test('logs one in background work under an error ID while it serves, and carries on serving', async function() {
-		const url = await createTestDatabaseURL();
-		const pool = new pg.Pool({ connectionString: url });
-		onTestFinished(function() {
-			return(pool.end());
-		});
-		await pool.query(`CREATE FUNCTION refuse_check_ins() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'check-ins are refused'; END $$`);
-		await pool.query('CREATE TRIGGER refuse_check_ins BEFORE INSERT OR UPDATE ON kv_entries FOR EACH ROW WHEN (NEW.arena = \'manualPeerCheckIn\') EXECUTE FUNCTION refuse_check_ins()');
-		const cli = startCLI(['run'], { ...NODE, ...PEERING, KEETANET_LOCAL_NODE_POSTGRES_URL: url, KEETANET_LOCAL_NODE_MANUAL_PEERS: await unreachablePeer() });
+	test('logs one while it serves under an error ID, and carries on serving', async function() {
+		const cli = startCLI(['run'], { ...NODE, ...rejectingAt('serving') });
 		const [, api] = await cli.printed(API_LINE);
 
 		const [line, errorID] = await cli.printed(/^\[([0-9a-f-]{36})\] ERROR node: Background work failed, and the node carries on \(error ID: \1\):.*$/m, 'stderr');
-		expect(cli.stderr()).toContain('check-ins are refused');
+		expect(cli.stderr()).toContain('a rejection nothing handles, while serving');
 		expect(line).toContain(errorID);
 		expect(await getJSON(`${api ?? ''}/node/version`)).toEqual({ node: NODE_VERSION });
 

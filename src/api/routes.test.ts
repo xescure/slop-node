@@ -395,19 +395,22 @@ describe('requests a representative answers without a failure', function() {
 
 	test('the representatives include ones not reached, or not seen lately, each once, but one without voting weight only once it answers reliably', async function() {
 		const node = await populated();
-		const capture: unknown = JSON.parse(readFileSync(PEER_CAPTURE, 'utf8'));
-		const captured = list(field(capture, 'body'), 'peers')[0];
-		const endpoints = field(captured, 'endpoints');
+		// A representative of another test network, on the same network ID, without weight on this node's ledger.
+		const other = await nodes.start({ representativeWeights: [1000n, 1000n], representative: 1 });
+		const advertised = await other.node.switch.getOutgoingGreetingInfo();
+		const endpoints = field(advertised, 'endpoints');
 		const peer = {
 			kind: lib.Node.Kind.REPRESENTATIVE,
-			key: text(captured, 'key'),
+			key: text(advertised, 'key'),
 			endpoints: { api: text(endpoints, 'api'), p2p: text(endpoints, 'p2p') },
-			preferUpdates: text(captured, 'preferUpdates'),
-			signature: text(captured, 'signature')
+			preferUpdates: text(advertised, 'preferUpdates'),
+			signature: text(advertised, 'signature'),
+			network: text(advertised, 'network')
 		};
-		// A peer that greets the node before the node has reached it is kept here, if the switch may use it [Keeta TS] index.js:78426-78433, 77720.
+		await other.node.stop();
+		// A peer that greets the node before the node has reached it is kept here, if the switch may use it [Keeta TS] index.js:76190, 79365.
 		await node.node.switch.config.kv.set('potentialPeers', peer.key, peer);
-		// Seen once, long ago; a potential peer is listed however long ago it was seen [Keeta TS] index.js:76607-76616, 76676.
+		// Seen once, long ago; a potential peer is listed however long ago it was seen [Keeta TS] index.js:79653-79656.
 		await node.node.switch.config.kv.set('lastSeenPeers', peer.key, '0');
 
 		const unproven = await request(node, '/node/ledger/representatives');
@@ -470,7 +473,7 @@ describe('requests a representative answers without a failure', function() {
 		const everything = list((await request(node, '/node/bootstrap/votes?start=1970-01-01T00%3A00%3A00.000Z')).body, 'voteStaples');
 		const genesis = base64(node.network.genesis.toBytes());
 		const filter = lib.Utils.Bloom.BloomFilter.create(16, 0.001);
-		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:72517-72519.
+		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:72557-72559.
 		filter.add(node.network.genesis.toBytes());
 		const serialized = lib.Utils.Bloom.serializeBloomFilter(filter);
 
