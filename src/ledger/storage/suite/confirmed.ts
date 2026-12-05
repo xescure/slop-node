@@ -99,7 +99,7 @@ function byBlocksHashDescending(left: VoteStaple, right: VoteStaple): number {
 /**
  * The staple as one that arrived compressed by another zlib, which no
  * rebuild from its votes and blocks reproduces: it decodes alike, and
- * returns exactly these bytes [Keeta TS] index.js:86696-86703, 86755-86766.
+ * returns exactly these bytes [Keeta TS] index.js:88492-88499, 88551-88562.
  */
 function receivedAsCompressedElsewhere(staple: VoteStaple): VoteStaple {
 	return(new lib.Vote.Staple(deflateSync(Buffer.from(staple.toBytes(true)), { level: 1 })));
@@ -349,7 +349,7 @@ export function defineConfirmedCases(driver: DriverUnderTest): void {
 			const cursor = new ChainCursor(network.genesis);
 			await ledger.add(network.genesis);
 
-			// The target is named only as possibly new [Keeta TS] index.js:71124.
+			// The target is named only as possibly new [Keeta TS] index.js:71164.
 			await applyPermissionChanges(network, ledger, cursor, entity, [
 				{ principal, target, method: lib.Block.AdjustMethod.ADD, permissions: new lib.Permissions(['ACCESS']) }
 			]);
@@ -422,7 +422,7 @@ export function defineConfirmedCases(driver: DriverUnderTest): void {
 		 * block decoder refuses bytes that differ from that re-encoding; only
 		 * the set the block carries can reach storage, and it reads back as
 		 * carried.
-		 * [Keeta TS] index.js:67224-67247, 79199-79233, 66515-66526
+		 * [Keeta TS] index.js:67224-67247, 80820-80854, 66515-66526
 		 */
 		test('a permission set built with a negative external set is stored as the confirmed block carries it', async function() {
 			const { network, ledger } = await startNetwork();
@@ -680,7 +680,7 @@ export function defineConfirmedCases(driver: DriverUnderTest): void {
 			const mayDeposit = cursor.append(await modifyPermissionsBlock({ account: storage, signer: owner, previous: cursor.previous(storage), network: network.network, principal: holder, method: lib.Block.AdjustMethod.ADD, permissions: new lib.Permissions(['STORAGE_DEPOSIT']), target: token }));
 			const granted = await confirmedStaple([canHold, mayDeposit], network.representatives);
 			advanceClock(1000);
-			// The token is the principal of the storage account's STORAGE_CAN_HOLD requirement [Keeta TS] index.js:71234-71253.
+			// The token is the principal of the storage account's STORAGE_CAN_HOLD requirement [Keeta TS] index.js:71274-71293.
 			const deposited = await confirmedStaple([cursor.append(await sendBlock({ from: holder, previous: cursor.previous(holder), to: storage, amount: 2n, token, network: network.network }))], network.representatives);
 			for (const staple of [created, issued, moved, granted, deposited]) {
 				advanceClock(1000);
@@ -1133,8 +1133,8 @@ export function defineConfirmedCases(driver: DriverUnderTest): void {
 
 		/*
 		 * Upstream's own reads of a staple's effects and permissions go through
-		 * these [Keeta TS] index.js:69981-70004, 72765-72787; each fills in a
-		 * 0 or null for a key that has no row [Keeta TS] index.js:70307-70361.
+		 * these [Keeta TS] index.js:70021-70044, 72805-72827; each fills in a
+		 * 0 or null for a key that has no row [Keeta TS] index.js:70347-70401.
 		 */
 		test('batched reads answer what the single reads do, each key once, with 0 or null for one without a row', async function() {
 			const { network, storage, ledger } = await startNetwork();
@@ -1266,7 +1266,7 @@ export function defineConfirmedCases(driver: DriverUnderTest): void {
 			const user = requireAt(network.users, 0);
 			await ledger.add(network.genesis);
 			const before = { user: await ledger.getBalance(user, network.baseToken), token: await ledger.getBalance(network.baseToken, network.baseToken) };
-			// The account signs for itself, so upstream requires no permission of anyone, and touches no account but the account's own, as it is no storage account [Keeta TS] index.js:71011-71022, 71234-71237, 71388-71405.
+			// The account signs for itself, so upstream requires no permission of anyone, and touches no account but the account's own, as it is no storage account [Keeta TS] index.js:71051-71062, 71274-71277, 71428-71445.
 			const set = await operationsBlock({ account: user, previous: headOf(network.genesis, user), network: network.network, operations: [{ type: lib.Block.OperationType.TOKEN_ADMIN_MODIFY_BALANCE, method: lib.Block.AdjustMethod.SET, token: network.baseToken, amount: 1n }] });
 
 			await ledger.add(await confirmedStaple([set], network.representatives));

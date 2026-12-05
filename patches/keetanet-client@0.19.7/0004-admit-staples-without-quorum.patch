@@ -2,7 +2,7 @@ Let the node admit named staples without the quorum check
 
 Why: Keeta's test network holds staples its representatives admitted with
 less than the quorum of delegated weight that add() requires
-[Keeta TS] index.js:72262-72265, 72610-72629: after one representative held
+[Keeta TS] index.js:72302-72305, 72650-72669: after one representative held
 more than two thirds of the weight on 2026-10-15, five staples on
 2026-10-16 carry only another's vote. No ledger from 0.18.8 to 0.19.7
 replaying the network adds them, so the node needs a way to take exactly

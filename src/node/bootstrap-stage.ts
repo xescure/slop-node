@@ -133,10 +133,10 @@ export type Applied = {
  * side, kept until it adds them, which it does in the order of their votes.
  *
  * Why. The ledger judges a staple by the voting weight it holds when the
- * staple is added [Keeta TS] index.js:72222-72226, 72570-72589, and nothing
+ * staple is added [Keeta TS] index.js:72262-72266, 72610-72629, and nothing
  * in upstream relaxes that for a bootstrap: a bootstrap add only passes a
- * ledger that is otherwise read-only [Keeta TS] index.js:72188-72195. Upstream
- * serves the history in the order of its votes [Keeta TS] index.js:72485-72532,
+ * ledger that is otherwise read-only [Keeta TS] index.js:72228-72235. Upstream
+ * serves the history in the order of its votes [Keeta TS] index.js:72525-72572,
  * one page after another from a moment, so a node reading it from the start
  * adds each staple onto the history before it, as the representatives that
  * voted it held it. Ranges read side by side, each added as it comes, add

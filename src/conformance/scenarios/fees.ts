@@ -24,7 +24,7 @@ import { BLOCK_WINDOW, TEMPORARY_VALIDITY, VOTE_SLOP, confirmed, extraUserKey, i
  * can serve several votes, so only the count limits a fee block. Only a
  * permanent request is checked, and only one with a fee block validates its
  * ledger outcome again.
- * [Keeta TS] index.js:71898-72037, 72149-72155, 73072-73086
+ * [Keeta TS] index.js:71938-72077, 72189-72195, 73112-73126
  */
 
 const lib = KeetaNet.lib;
@@ -203,7 +203,7 @@ export const feeScenarios: readonly Scenario[] = [
 	/*
 	 * The fee check runs before the outcome is validated again, so the other
 	 * token need not exist.
-	 * [Keeta TS] index.js:72004-72037, 72149-72155
+	 * [Keeta TS] index.js:72044-72077, 72189-72195
 	 */
 	scenario('F5a', 'a fee paid in another token is refused', CHARGING, async function(recorder) {
 		await payAndRequest(recorder, [...feesTo(recorder, [0, 1]), { to: recorder.representative(2), token: FEE_TOKEN }]);
@@ -290,7 +290,7 @@ export const feeScenarios: readonly Scenario[] = [
 	 * quote from before a fee change is one the same key signed on a ledger
 	 * of its own that charges more. The node's own quote shows what it
 	 * charges now.
-	 * [Keeta TS] index.js:73072-73086
+	 * [Keeta TS] index.js:73112-73126
 	 */
 	scenario('F12', 'a vote on a quote carries the quote\'s fee, not the one its node charges now', CHARGING, async function(recorder) {
 		await recorder.addGenesis(0);

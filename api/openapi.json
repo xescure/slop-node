@@ -21,7 +21,7 @@
                 "required": ["blocks"],
                 "properties": {
                   "blocks": {
-                    "description": "At least one: the ledger issues no vote for an empty list [Keeta TS] index.js:71837-71840.",
+                    "description": "At least one: the ledger issues no vote for an empty list [Keeta TS] index.js:71877-71880.",
                     "type": "array",
                     "minItems": 1,
                     "items": { "$ref": "#/components/schemas/Base64" }
@@ -76,7 +76,7 @@
                 "required": ["blocks"],
                 "properties": {
                   "blocks": {
-                    "description": "The client sends the list it is given [Keeta TS] index.js:62040-62045, and the ledger's quote, unlike its vote, makes no check that it holds a block [Keeta TS] index.js:72181-72185.",
+                    "description": "The client sends the list it is given [Keeta TS] index.js:62040-62045, and the ledger's quote, unlike its vote, makes no check that it holds a block [Keeta TS] index.js:72221-72225.",
                     "type": "array",
                     "items": { "$ref": "#/components/schemas/Base64" }
                   }
@@ -1150,7 +1150,7 @@
         "name": "side",
         "in": "query",
         "required": false,
-        "description": "Which ledger to read: \"main\" holds what has been voted for permanently, \"side\" what is still awaiting votes [Keeta TS] index.js:70646-70651, 61025-61036. The API error codes include INVALID_SIDE [Keeta TS] index.js:68573-68581.",
+        "description": "Which ledger to read: \"main\" holds what has been voted for permanently, \"side\" what is still awaiting votes [Keeta TS] index.js:70686-70691, 61025-61036. The API error codes include INVALID_SIDE [Keeta TS] index.js:68573-68581.",
         "schema": {
           "type": "string",
           "enum": ["main", "side"]
@@ -1160,7 +1160,7 @@
         "name": "side",
         "in": "query",
         "required": false,
-        "description": "Which ledger to find the block on: \"main\", \"side\", or \"both\", which the client asks for when it recovers an account [Keeta TS] index.js:61628-61630, and which the ledger reads from either [Keeta TS] index.js:72332-72335, 72080, 72107. The API error codes include INVALID_SIDE [Keeta TS] index.js:68573-68581.",
+        "description": "Which ledger to find the block on: \"main\", \"side\", or \"both\", which the client asks for when it recovers an account [Keeta TS] index.js:61628-61630, and which the ledger reads from either [Keeta TS] index.js:72372-72375, 72120, 72147. The API error codes include INVALID_SIDE [Keeta TS] index.js:68573-68581.",
         "schema": {
           "type": "string",
           "enum": ["main", "side", "both"]
@@ -1193,7 +1193,7 @@
     },
     "schemas": {
       "BigInt": {
-        "description": "An integer as \"0x\" followed by its magnitude in uppercase hexadecimal without leading zeros, after a \"-\" when negative [Keeta TS] index.js:83800-83813.",
+        "description": "An integer as \"0x\" followed by its magnitude in uppercase hexadecimal without leading zeros, after a \"-\" when negative [Keeta TS] index.js:85538-85551.",
         "type": "string",
         "pattern": "^-?0x(?:0|[1-9A-F][0-9A-F]*)$"
       },
@@ -1203,7 +1203,7 @@
         "pattern": "^[1-9][0-9]*$"
       },
       "Account": {
-        "description": "An account as its public key string: \"keeta_\" and the base32 of the key type, the 32- or 33-byte public key and a 5-byte checksum, in lowercase without padding [Keeta TS] index.js:65006-65019, 82119-82124, 65563-65565.",
+        "description": "An account as its public key string: \"keeta_\" and the base32 of the key type, the 32- or 33-byte public key and a 5-byte checksum, in lowercase without padding [Keeta TS] index.js:65006-65019, 83857-83862, 65563-65565.",
         "type": "string",
         "pattern": "^keeta_(?:[a-z2-7]{61}|[a-z2-7]{63})$"
       },
@@ -1213,17 +1213,17 @@
         "pattern": "^keeta_[a-z2-7]+(?:,keeta_[a-z2-7]+)*$"
       },
       "Hash": {
-        "description": "A 32-byte hash in uppercase hexadecimal [Keeta TS] index.js:65737-65744, 82238-82242.",
+        "description": "A 32-byte hash in uppercase hexadecimal [Keeta TS] index.js:65737-65744, 83976-83980.",
         "type": "string",
         "pattern": "^[0-9A-F]{64}$"
       },
       "HashInput": {
-        "description": "A 32-byte hash in hexadecimal, as a request parameter; the hash types decode hexadecimal of either case [Keeta TS] index.js:82185-82194.",
+        "description": "A 32-byte hash in hexadecimal, as a request parameter; the hash types decode hexadecimal of either case [Keeta TS] index.js:83923-83932.",
         "type": "string",
         "pattern": "^[0-9A-Fa-f]{64}$"
       },
       "HexBytes": {
-        "description": "Bytes in uppercase hexadecimal [Keeta TS] index.js:83819-83823.",
+        "description": "Bytes in uppercase hexadecimal [Keeta TS] index.js:85557-85561.",
         "type": "string",
         "pattern": "^(?:[0-9A-F]{2})*$"
       },
@@ -1233,12 +1233,12 @@
         "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
       },
       "Date": {
-        "description": "A moment as an ISO 8601 date in UTC with milliseconds [Keeta TS] index.js:83816-83817.",
+        "description": "A moment as an ISO 8601 date in UTC with milliseconds [Keeta TS] index.js:85554-85555.",
         "type": "string",
         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
       },
       "Permissions": {
-        "description": "The base and external permission sets as two integers [Keeta TS] index.js:79318-79320.",
+        "description": "The base and external permission sets as two integers [Keeta TS] index.js:80939-80941.",
         "type": "array",
         "prefixItems": [
           { "$ref": "#/components/schemas/BigInt" },
@@ -1282,12 +1282,12 @@
         "additionalProperties": false
       },
       "PEMCertificate": {
-        "description": "A certificate as PEM text: the base64 of its DER encoding in lines of at most 64 characters, between the PEM boundaries, each line ending in a line feed [Keeta TS] index.js:83489-83500.",
+        "description": "A certificate as PEM text: the base64 of its DER encoding in lines of at most 64 characters, between the PEM boundaries, each line ending in a line feed [Keeta TS] index.js:85227-85238.",
         "type": "string",
         "pattern": "^-----BEGIN CERTIFICATE-----\\n(?:[A-Za-z0-9+/=]{1,64}\\n)+-----END CERTIFICATE-----\\n$"
       },
       "DistinguishedName": {
-        "description": "A distinguished name as its parts in order, each the attribute's name and value [Keeta TS] index.js:82441-82452.",
+        "description": "A distinguished name as its parts in order, each the attribute's name and value [Keeta TS] index.js:84179-84190.",
         "type": "array",
         "items": {
           "type": "object",
@@ -1300,7 +1300,7 @@
         }
       },
       "Certificate": {
-        "description": "A certificate in an operation, as it serializes itself: the fields parsed from it, its hash and, in \"$binary\", its PEM text, which an operation always includes [Keeta TS] index.js:83521-83547, 68311-68318. \"subject\" and \"issuer\" are the distinguished names as text, \"subjectDN\" and \"issuerDN\" the same names as parts, and \"subjectPublicKey\" the subject's account [Keeta TS] index.js:83024-83031.",
+        "description": "A certificate in an operation, as it serializes itself: the fields parsed from it, its hash and, in \"$binary\", its PEM text, which an operation always includes [Keeta TS] index.js:85259-85285, 68311-68318. \"subject\" and \"issuer\" are the distinguished names as text, \"subjectDN\" and \"issuerDN\" the same names as parts, and \"subjectPublicKey\" the subject's account [Keeta TS] index.js:84762-84769.",
         "type": "object",
         "required": ["serial", "notBefore", "notAfter", "subject", "issuer", "subjectPublicKey", "baseExtensions", "subjectDN", "issuerDN", "$hash", "$binary"],
         "properties": {
@@ -1319,7 +1319,7 @@
         "additionalProperties": false
       },
       "CertificateBaseExtensions": {
-        "description": "The X.509 extensions the package parses, each present when the certificate carries it [Keeta TS] index.js:83616-83655: basic constraints as whether the subject is a certificate authority and its path length, null when absent; key usage as one flag per usage; and the key identifiers.",
+        "description": "The X.509 extensions the package parses, each present when the certificate carries it [Keeta TS] index.js:85354-85393: basic constraints as whether the subject is a certificate authority and its path length, null when absent; key usage as one flag per usage; and the key identifiers.",
         "type": "object",
         "properties": {
           "basicConstraints": {
@@ -1337,7 +1337,7 @@
             "minItems": 2
           },
           "keyUsage": {
-            "description": "Every usage the package names, each set or not [Keeta TS] index.js:82895-82905, 83590-83615.",
+            "description": "Every usage the package names, each set or not [Keeta TS] index.js:84633-84643, 85328-85353.",
             "type": "object",
             "required": ["digitalSignature", "nonRepudiation", "keyEncipherment", "dataEncipherment", "keyAgreement", "keyCertSign", "cRLSign", "encipherOnly", "decipherOnly"],
             "properties": {
@@ -1354,7 +1354,7 @@
             "additionalProperties": false
           },
           "authorityKeyIdentifier": {
-            "description": "The key identifier as the ASN.1 context value it is tagged with, implicitly or, in older certificates, explicitly [Keeta TS] index.js:83640-83648.",
+            "description": "The key identifier as the ASN.1 context value it is tagged with, implicitly or, in older certificates, explicitly [Keeta TS] index.js:85378-85386.",
             "type": "object",
             "required": ["type", "value", "kind", "contains"],
             "properties": {
@@ -1512,7 +1512,7 @@
         "additionalProperties": false
       },
       "OperationManageCertificate": {
-        "description": "MANAGE_CERTIFICATE: a certificate when adding, its hash when removing; the method only adds or subtracts [Keeta TS] index.js:68311-68318. Intermediates serialize as a bundle of PEM texts [Keeta TS] index.js:82884-82890.",
+        "description": "MANAGE_CERTIFICATE: a certificate when adding, its hash when removing; the method only adds or subtracts [Keeta TS] index.js:68311-68318. Intermediates serialize as a bundle of PEM texts [Keeta TS] index.js:84622-84628.",
         "type": "object",
         "required": ["type", "certificateOrHash", "method"],
         "properties": {
@@ -1607,7 +1607,7 @@
         ]
       },
       "StapledBlock": {
-        "description": "A block inside a staple, serialized without \"$binary\" [Keeta TS] index.js:86836-86838.",
+        "description": "A block inside a staple, serialized without \"$binary\" [Keeta TS] index.js:88632-88634.",
         "type": "object",
         "$ref": "#/components/schemas/BlockContent",
         "properties": { "$binary": false }
@@ -1624,7 +1624,7 @@
         "additionalProperties": false
       },
       "VoteContent": {
-        "description": "A vote's or a quote's fields as it serializes them [Keeta TS] index.js:86326-86350. \"$uid\" is \"ID=\", the issuer, \"/Serial=\" and the serial in decimal; \"$id\" is the hash of \"$uid\" in uppercase hexadecimal [Keeta TS] index.js:86289-86290. The signature is uppercase hexadecimal [Keeta TS] index.js:83819-83820. \"fee\" is a single fee or a non-empty list of choices, and \"quote\" whether the fee is quoted rather than asked for; both come from the same extension, so they are present together or not at all [Keeta TS] index.js:85683-85740, 86212-86222, 86331-86336.",
+        "description": "A vote's or a quote's fields as it serializes them [Keeta TS] index.js:88122-88146. \"$uid\" is \"ID=\", the issuer, \"/Serial=\" and the serial in decimal; \"$id\" is the hash of \"$uid\" in uppercase hexadecimal [Keeta TS] index.js:88085-88086. The signature is uppercase hexadecimal [Keeta TS] index.js:85557-85558. \"fee\" is a single fee or a non-empty list of choices, and \"quote\" whether the fee is quoted rather than asked for; both come from the same extension, so they are present together or not at all [Keeta TS] index.js:87479-87536, 88008-88018, 88127-88132.",
         "type": "object",
         "required": ["issuer", "serial", "blocks", "validityFrom", "validityTo", "signature", "$trusted", "$permanent", "$uid", "$id"],
         "properties": {
@@ -1664,7 +1664,7 @@
         "additionalProperties": false
       },
       "Vote": {
-        "description": "A vote with its encoding in \"$binary\", as a response carries it [Keeta TS] index.js:86327-86329. A vote is no quote: \"quote\" is false when it asks for a fee and absent otherwise [Keeta TS] index.js:85933-85935, 86217-86219, 86372, 86380-86382.",
+        "description": "A vote with its encoding in \"$binary\", as a response carries it [Keeta TS] index.js:88123-88125. A vote is no quote: \"quote\" is false when it asks for a fee and absent otherwise [Keeta TS] index.js:87729-87731, 88013-88015, 88168, 88176-88178.",
         "type": "object",
         "$ref": "#/components/schemas/VoteContent",
         "required": ["$binary"],
@@ -1674,7 +1674,7 @@
         }
       },
       "VoteQuote": {
-        "description": "A fee quote with its encoding in \"$binary\"; a quote serializes as a vote does [Keeta TS] index.js:86326-86350, and always carries its fee with \"quote\" true [Keeta TS] index.js:85933-85938, 86416-86418, 86422.",
+        "description": "A fee quote with its encoding in \"$binary\"; a quote serializes as a vote does [Keeta TS] index.js:88122-88146, and always carries its fee with \"quote\" true [Keeta TS] index.js:87729-87734, 88212-88214, 88218.",
         "type": "object",
         "$ref": "#/components/schemas/VoteContent",
         "required": ["$binary", "fee", "quote"],
@@ -1685,7 +1685,7 @@
         }
       },
       "StapledVote": {
-        "description": "A vote inside a staple, serialized without \"$binary\" [Keeta TS] index.js:86833-86835; like any vote, it is no quote.",
+        "description": "A vote inside a staple, serialized without \"$binary\" [Keeta TS] index.js:88629-88631; like any vote, it is no quote.",
         "type": "object",
         "$ref": "#/components/schemas/VoteContent",
         "properties": {
@@ -1694,7 +1694,7 @@
         }
       },
       "VoteStaple": {
-        "description": "Votes and the blocks they vote for, with the staple's encoding in \"$binary\" [Keeta TS] index.js:86827-86840.",
+        "description": "Votes and the blocks they vote for, with the staple's encoding in \"$binary\" [Keeta TS] index.js:88623-88636.",
         "type": "object",
         "required": ["votes", "blocks", "$binary"],
         "properties": {
@@ -1723,11 +1723,11 @@
               "properties": {
                 "voteStaple": { "$ref": "#/components/schemas/VoteStaple" },
                 "$id": {
-                  "description": "The hash of the staple's blocks, which the client takes as the next page's start where \"nextKey\" is missing [Keeta TS] index.js:61231-61234, 86783-86792.",
+                  "description": "The hash of the staple's blocks, which the client takes as the next page's start where \"nextKey\" is missing [Keeta TS] index.js:61231-61234, 88579-88588.",
                   "$ref": "#/components/schemas/Hash"
                 },
                 "$timestamp": {
-                  "description": "A moment the node records with the staple; it differs from the staple's own timestamp, the average of its votes' validity [Keeta TS] index.js:86800-86826.",
+                  "description": "A moment the node records with the staple; it differs from the staple's own timestamp, the average of its votes' validity [Keeta TS] index.js:88596-88622.",
                   "$ref": "#/components/schemas/Date"
                 }
               },
@@ -1932,7 +1932,7 @@
         "additionalProperties": false
       },
       "Peer": {
-        "description": "A peer record: a representative with its key, endpoints, preferred update channel and either a base64 signature over the record or a certificate, or a participant with only its kind [Keeta TS] index.js:75735-75766. Kinds are 0 participant, 1 representative, 2 relay, 3 archival [Keeta TS] index.js:74345-74350; a peer record is written only for a representative or a participant.",
+        "description": "A peer record: a representative with its key, endpoints, preferred update channel and either a base64 signature over the record or a certificate, or a participant with only its kind [Keeta TS] index.js:75735-75766. Kinds are 0 participant, 1 representative, 2 relay, 3 archival [Keeta TS] index.js:74391-74396; a peer record is written only for a representative or a participant.",
         "oneOf": [
           {
             "type": "object",
@@ -2017,7 +2017,7 @@
         "additionalProperties": false
       },
       "TimeStat": {
-        "description": "How many events took a duration within \"range\", in milliseconds; a count of -1 marks a placeholder [Keeta TS] index.js:79466-79474.",
+        "description": "How many events took a duration within \"range\", in milliseconds; a count of -1 marks a placeholder [Keeta TS] index.js:81087-81095.",
         "type": "object",
         "required": ["count", "range"],
         "properties": {
@@ -2035,7 +2035,7 @@
         "additionalProperties": false
       },
       "TimeStats": {
-        "description": "One count per duration bucket [Keeta TS] index.js:79361-79381.",
+        "description": "One count per duration bucket [Keeta TS] index.js:80982-81002.",
         "type": "object",
         "required": ["-1ms", "0ms", "10ms", "100ms", "200ms", "300ms", "400ms", "500ms", "600ms", "700ms", "800ms", "900ms", "1000ms", "1500ms", "2000ms", "5000ms", "10000ms", "100000ms", "ExtraLong"],
         "properties": {
@@ -2096,7 +2096,7 @@
           "incomingAddMessages": { "type": "integer" },
           "incomingAddMessagesSeen": { "type": "integer" },
           "outgoingMessagesPeerFailureByKind": {
-            "description": "Messages to peers over HTTP that failed, by why they failed [Keeta TS] index.js:85298.",
+            "description": "Messages to peers over HTTP that failed, by why they failed [Keeta TS] index.js:87086.",
             "type": "object",
             "required": ["blocked", "connection", "timeout", "httpStatus", "badResponse", "wrongKey"],
             "properties": {
@@ -2144,13 +2144,13 @@
         ]
       },
       "ErrorRefusal": {
-        "description": "A request the node refuses, as the KeetaNet error it raised: its type, code and message [Keeta TS] index.js:68618-68624. A ledger vote error adds the accounts party to the conflict [Keeta TS] index.js:69135-69142, and an idempotent-key error adds the account, the key and both block hashes [Keeta TS] index.js:69177-69192. The client rebuilds the error from these fields, reading \"shouldRetry\" and \"retryDelay\" of a ledger error when present [Keeta TS] index.js:68936-69012.",
+        "description": "A request the node refuses, as the KeetaNet error it raised: its type, code and message [Keeta TS] index.js:68618-68624. A ledger vote error adds the accounts party to the conflict [Keeta TS] index.js:69138-69145, and an idempotent-key error adds the account, the key and both block hashes [Keeta TS] index.js:69180-69195. The client rebuilds the error from these fields, reading \"shouldRetry\" and \"retryDelay\" of a ledger error when present [Keeta TS] index.js:68936-69012.",
         "type": "object",
         "required": ["error", "type", "code", "message"],
         "properties": {
           "error": { "const": true },
           "type": {
-            "description": "The error's family; GENERIC when none applies [Keeta TS] index.js:68605, 68531, 68572, 68641, 68712, 68738, 68776, 69028, 69054, 69209, 69263.",
+            "description": "The error's family; GENERIC when none applies [Keeta TS] index.js:68605, 68531, 68572, 68641, 68712, 68738, 68776, 69028, 69057, 69212, 69266.",
             "type": "string",
             "enum": ["GENERIC", "ACCOUNT", "API", "BLOCK", "BLOOM", "CERTIFICATE", "CLIENT", "KV", "LEDGER", "PERMISSIONS", "VOTE"]
           },

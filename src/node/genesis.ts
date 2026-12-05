@@ -23,7 +23,7 @@ export type GenesisSettings = {
 	readonly supply: bigint;
 	/** This node's representative unless another is named. */
 	readonly delegateTo: Account;
-	/** What anyone may do on the network address; undefined keeps upstream's STORAGE_CREATE only [Keeta TS] index.js:85007. */
+	/** What anyone may do on the network address; undefined keeps upstream's STORAGE_CREATE only [Keeta TS] index.js:86795. */
 	readonly networkDefaultPermission: readonly BaseFlagName[] | undefined;
 };
 
@@ -147,7 +147,7 @@ function baseNetworkInfoOf(settings: GenesisSettings): BaseNetworkInfo {
 /**
  * Builds the network's first staple with the client's own generator and adds
  * it to the node's ledger. The network address is the first account genesis
- * writes [Keeta TS] index.js:84990-85011, so a ledger holding blocks for it
+ * writes [Keeta TS] index.js:86778-86799, so a ledger holding blocks for it
  * already has a genesis, and a second one would conflict with it.
  */
 export async function addGenesis(node: Node, settings: GenesisSettings): Promise<VoteStaple> {

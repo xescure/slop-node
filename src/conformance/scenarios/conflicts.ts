@@ -9,7 +9,7 @@ import { confirmed, genesisBlocksOf, send, sendFrom } from './support.js';
  * account's head, and a node votes for one successor of a previous at a
  * time. NOT_OPENING and NOT_SUCCESSOR name every account the request's head
  * check covered.
- * [Keeta TS] index.js:72085-72130, 72956-73030
+ * [Keeta TS] index.js:72125-72170, 72996-73070
  */
 
 /** User 0's genesis block before its head, so a block after it is no successor. */

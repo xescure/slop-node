@@ -154,7 +154,7 @@ export class SwitchConnections {
 	}
 
 	/**
-	 * Stopping the switch waits for its dials first [Keeta TS] index.js:74432-74435, 76758,
+	 * Stopping the switch waits for its dials first [Keeta TS] index.js:74479-74482, 76758,
 	 * and a dial waits up to seconds for the peer's greeting
 	 * [Keeta TS] index.js:75892-75903, 76826, 76096, 76119-76131; the switch then
 	 * closes only the connections it has taken [Keeta TS] index.js:76740-76749.

@@ -36,7 +36,7 @@ const NETWORK_ALIAS = 'test';
 
 /*
  * The network UserClient.initializeNetwork creates lets anyone create storage
- * accounts only [Keeta TS] index.js:85007; a development network lets anyone
+ * accounts only [Keeta TS] index.js:86795; a development network lets anyone
  * create tokens as well.
  */
 const NETWORK_DEFAULT_PERMISSION = ['ACCESS', 'STORAGE_CREATE', 'TOKEN_ADMIN_CREATE'] as const;

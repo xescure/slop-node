@@ -127,7 +127,7 @@ describe('slop-node run with peers', function() {
 		expect(initialized.publish).toBe(true);
 		/*
 		 * A node weighs a staple's votes before it would defer it
-		 * [Keeta TS] index.js:72221-72226, and the weight that votes for the
+		 * [Keeta TS] index.js:72261-72266, and the weight that votes for the
 		 * send is the weight genesis delegates. A node still adding genesis
 		 * refuses the send, which then reaches it only by its next bootstrap,
 		 * a minute later, so the send waits until genesis is added there.
@@ -137,7 +137,7 @@ describe('slop-node run with peers', function() {
 		if (sent.from !== 'direct') {
 			throw(new Error('the client published through a publish aid'));
 		}
-		// A node passes a staple on to its own peers once it has added it [Keeta TS] index.js:74528-74554, 74579-74582, 76977-76978.
+		// A node passes a staple on to its own peers once it has added it [Keeta TS] index.js:74528-74554, 74596-74599, 76977-76978.
 		await second.printed(new RegExp(`\\[${sent.voteStaple.blocksHash.toString()}\\] Sending message add`));
 		const observer = nodes.userClient(endpointOf(secondAPI, secondRepresentative), null);
 		expect(await observer.client.getBalance(RECEIVER, holder.baseToken)).toBe(100n);
@@ -192,7 +192,7 @@ describe('slop-node run with peers', function() {
 		expect(cli.stderr()).toBe('slop-node: clear-peers needs KEETANET_LOCAL_NODE_POSTGRES_URL: a node in memory forgets its peers when it stops\n');
 	});
 
-	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:75892-75903, 74432-74435. */
+	/* Stopping waits for a dial, which waits for the peer's greeting [Keeta TS] index.js:75892-75903, 74479-74482. */
 	test('stops cleanly on SIGTERM while a peer it dialed has not greeted it', async function() {
 		const peer = await startSilentPeer(lib.Account.fromSeed(TEST_NETWORK_SEEDS.representative, 1));
 		const cli = startCLI(['run'], { ...NODE, ...PEERING, ...await storageEnvironment('postgres'), KEETANET_LOCAL_NODE_MANUAL_PEERS: peer.setting });

@@ -231,7 +231,7 @@ def page_length(name, body):
 def last_staple_id(name, body):
 	"""
 	The blocks hash of the last staple <name> returned, the SHA3-256 of its
-	blocks' hashes [Keeta TS] index.js:85846-85855, or None when <name> was
+	blocks' hashes [Keeta TS] index.js:87642-87651, or None when <name> was
 	not requested.
 	"""
 	if body is None:
@@ -243,7 +243,7 @@ def last_staple_id(name, body):
 
 
 def staple_id(staple):
-	"""The blocks hash of a staple, the SHA3-256 of its blocks' hashes [Keeta TS] index.js:85846-85855."""
+	"""The blocks hash of a staple, the SHA3-256 of its blocks' hashes [Keeta TS] index.js:87642-87651."""
 	return hashlib.sha3_256(b"".join(bytes.fromhex(block["$hash"]) for block in staple["blocks"])).hexdigest().upper()
 
 

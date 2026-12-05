@@ -11,7 +11,7 @@ import { TEMPORARY_VALIDITY, send } from './support.js';
  * Whether votes weigh enough: a permanent vote and an added staple need more
  * than two thirds of the delegated weight, counted per distinct issuer, and
  * while nothing is delegated only the trusted root's vote counts.
- * [Keeta TS] index.js:72570-72589, 72214-72225
+ * [Keeta TS] index.js:72610-72629, 72254-72265
  */
 
 const lib = KeetaNet.lib;

@@ -15,7 +15,7 @@ export type PeerLimits = {
  * open sockets can make the node hold.
  *
  * A representative posts each staple it adds, or passes on, to each peer once
- * [Keeta TS] index.js:74570-74583, 76411-76435, so a node that keeps up handles
+ * [Keeta TS] index.js:74587-74600, 76411-76435, so a node that keeps up handles
  * a few at a time. Beyond 256 a post would only queue more work; its sender
  * takes any answer naming the node's key as delivered
  * [Keeta TS] index.js:75968-76000, and a staple refused still reaches the

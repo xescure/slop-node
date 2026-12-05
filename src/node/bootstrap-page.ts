@@ -168,7 +168,7 @@ function statusErrorOf(endpoint: string, answer: Answer): PageError {
 
 /**
  * A staple's bytes in base64: a representative writes each staple as JSON
- * with its bytes beside it [Keeta TS] index.js:86827-86831, which the
+ * with its bytes beside it [Keeta TS] index.js:88623-88627, which the
  * node reads, as the client does [Keeta TS] index.js:61438-61441, so that
  * it holds exactly the staple the peer sent; a bare base64 string is read
  * alike.

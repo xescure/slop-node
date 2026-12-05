@@ -39,7 +39,7 @@ export function signedBy(key: string, value: JSONSerializable | undefined): JSON
  * advertisement signed by its own key, and the switch then records the
  * manual peer as it was given [Keeta TS] index.js:78420-78425,
  * 77800-77819, which it never lists as known
- * [Keeta TS] index.js:76652-76656, 75709-75720, 75571-75574. The greeting
+ * [Keeta TS] index.js:76652-76656, 75709-75720, 78739-78742. The greeting
  * proves the record as a signature in the setting would, so it is kept
  * instead: the greeting of a peer the node dialed, which the switch does not
  * keep (recordDialedGreetings), or one the peer sent when it reached the

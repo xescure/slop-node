@@ -13,13 +13,13 @@ export type Normalization =
 	| 'error-id'
 	/*
 	 * A representative gives a history entry the time of its own vote in the
-	 * staple [Keeta TS] index.js:86800-86826. A node that voted in none of
+	 * staple [Keeta TS] index.js:88596-88622. A node that voted in none of
 	 * the staples gives its entries the votes' average.
 	 */
 	| 'staple-time'
 	/*
 	 * A staple's "$binary" is its DER compressed with zlib
-	 * [Keeta TS] index.js:86755-86766. Compression is not canonical: a node
+	 * [Keeta TS] index.js:88551-88562. Compression is not canonical: a node
 	 * that rebuilds a staple from its blocks and votes compresses it with
 	 * zlib's defaults, while the representative serves the same DER
 	 * compressed differently. The DER, which the client inflates and decodes,

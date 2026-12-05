@@ -34,10 +34,10 @@ type SignedAdvertisement = {
  * [Keeta TS] index.js:75658-75733, 75567-75606. Only a representative sends
  * over HTTP [Keeta TS] index.js:75909-75917, 75972-75974, and the switch
  * keeps only a representative's advertisement as a peer
- * [Keeta TS] index.js:77650-77653.
+ * [Keeta TS] index.js:79806-79809.
  *
  * The parser passes on the advertisement's endpoints object as it is
- * [Keeta TS] index.js:75693, and the switch reads a "filter" beside the
+ * [Keeta TS] index.js:78859, and the switch reads a "filter" beside the
  * advertisement [Keeta TS] index.js:78443-78449; neither is signed, so they
  * are dropped. The switch keeps a filter under the connection's name
  * [Keeta TS] index.js:77060, 78735-78746, which for an HTTP connection is
@@ -84,7 +84,7 @@ function readMessage(message: Buffer): ReadMessage | undefined {
 	return({ id: read.id, type: read.type, data, ttl: read.ttl });
 }
 
-/** Whether the switch passes the message on to its other peers [Keeta TS] index.js:78698-78703, 74570-74578. */
+/** Whether the switch passes the message on to its other peers [Keeta TS] index.js:78698-78703, 74587-74595. */
 function isRelayed(message: ReadMessage): boolean {
 	return(message.ttl !== undefined && message.ttl >= 1);
 }
@@ -117,7 +117,7 @@ type PostedMessage =
 
 /**
  * The message as the node takes it, if it is one a representative posts
- * over HTTP: a staple [Keeta TS] index.js:74520-74523, 74583, a peer it
+ * over HTTP: a staple [Keeta TS] index.js:74520-74523, 74600, a peer it
  * passes on [Keeta TS] index.js:78275-78296, or its greeting
  * [Keeta TS] index.js:78368-78376, 78238-78245. The sender's greeting
  * arrives as the greeting field too, of which the signed part is taken; a
@@ -231,8 +231,8 @@ function answer(node: Node, success: boolean, peers?: JSONSerializableObject[]):
  * advertisement and the message one a representative posts over HTTP. The
  * switch handles it after the answer, as it handles a message on a WebSocket
  * without the sender waiting [Keeta TS] index.js:76151-76158. It must:
- * handling a staple syncs the node [Keeta TS] index.js:74555, which waits
- * for the node's own posts to peers [Keeta TS] index.js:74436-74442,
+ * handling a staple syncs the node [Keeta TS] index.js:74578, which waits
+ * for the node's own posts to peers [Keeta TS] index.js:74483-74489,
  * 76761-76767, so two nodes each handling the other's post before answering
  * it would each wait for the other.
  *

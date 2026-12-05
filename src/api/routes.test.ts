@@ -407,7 +407,7 @@ describe('requests a representative answers without a failure', function() {
 		};
 		// A peer that greets the node before the node has reached it is kept here, if the switch may use it [Keeta TS] index.js:78426-78433, 77720.
 		await node.node.switch.config.kv.set('potentialPeers', peer.key, peer);
-		// Seen once, long ago; a potential peer is listed however long ago it was seen [Keeta TS] index.js:76607-76616, 76676.
+		// Seen once, long ago; a potential peer is listed however long ago it was seen [Keeta TS] index.js:76607-76616, 79654.
 		await node.node.switch.config.kv.set('lastSeenPeers', peer.key, '0');
 
 		const unproven = await request(node, '/node/ledger/representatives');
@@ -470,7 +470,7 @@ describe('requests a representative answers without a failure', function() {
 		const everything = list((await request(node, '/node/bootstrap/votes?start=1970-01-01T00%3A00%3A00.000Z')).body, 'voteStaples');
 		const genesis = base64(node.network.genesis.toBytes());
 		const filter = lib.Utils.Bloom.BloomFilter.create(16, 0.001);
-		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:72517-72519.
+		// The ledger asks the filter about the staple's bytes [Keeta TS] index.js:72557-72559.
 		filter.add(node.network.genesis.toBytes());
 		const serialized = lib.Utils.Bloom.serializeBloomFilter(filter);
 

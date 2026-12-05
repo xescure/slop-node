@@ -57,7 +57,7 @@ const CHAIN_PAGES = 10;
 
 /**
  * A representative votes on a block only within five minutes of its date
- * [Keeta TS] index.js:73045-73056, so a block dated that long before the
+ * [Keeta TS] index.js:73085-73096, so a block dated that long before the
  * follower's reach less the margin was voted on before the reach.
  */
 const BLOCK_DATE_VOTE_SPREAD_MILLISECONDS = 5 * 60_000;

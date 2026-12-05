@@ -93,7 +93,7 @@ function debugClearStats(): Promise<DeclaredResult<DeclaredNodeGroup['ledger']['
 }
 
 /**
- * The XOR of every block hash the ledger applied [Keeta TS] index.js:72240,
+ * The XOR of every block hash the ledger applied [Keeta TS] index.js:72280,
  * with the moment of the snapshot of the ledger it describes.
  * [node-lite] adapted from getLedgerChecksum.
  */
@@ -120,7 +120,7 @@ async function publishVoteStaple(request: APIRequest, body: unknown): Promise<De
 	return({ publish: await request.node.addToLedgerFromClient(staple) });
 }
 
-/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:72463. */
+/** A page of a bootstrap holds 1000 staples, the ledger's own default, unless the request asks for fewer [Keeta TS] index.js:72503. */
 const BOOTSTRAP_LIMIT: LimitBounds = { defaultLimit: 1000, maximum: 1000 };
 
 /**
@@ -143,9 +143,9 @@ function parseBootstrapStart(text: string | undefined): Date {
 /**
  * The staples added to the ledger on or after the moment, leaving out those
  * the bloom filter says the client already holds; a page is empty once every
- * staple has been sent [Keeta TS] index.js:61399-61441, 72463-72530. The
+ * staple has been sent [Keeta TS] index.js:61399-61441, 72503-72570. The
  * ledger adds staples until their count reaches the limit, so a fractional
- * limit holds one staple more than its whole part [Keeta TS] index.js:72469.
+ * limit holds one staple more than its whole part [Keeta TS] index.js:72509.
  * [node-lite] adapted from getVoteStaplesAfter.
  */
 async function getVoteStaplesAfter(request: APIRequest): Promise<DeclaredResult<DeclaredNodeGroup['bootstrap']['votes']['GET']>> {

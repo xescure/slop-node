@@ -117,7 +117,7 @@ describe('the staples a filter names', function() {
 
 	/*
 	 * The client places a staple's cells by two 32-bit hashes of its bytes
-	 * [Keeta TS] index.js:97554-97564, so a filter names, on every cell, a
+	 * [Keeta TS] index.js:99358-99368, so a filter names, on every cell, a
 	 * staple whose two hashes agree with a named staple's modulo its size. In
 	 * a filter of 53 cells, which one staple's 24 cells leave mostly clear,
 	 * such a staple turns up among some three thousand.

@@ -218,7 +218,7 @@ function isStatsPendingConstructor(candidate: unknown): candidate is typeof Stat
  * Every storage transaction carries upstream's own pending-statistics
  * accumulator, which Stats.merge consumes on commit. The package exports only
  * its subclass Stats, so the class is reached as that export's parent.
- * [Keeta TS] index.js:79382-79430, 71777-71785
+ * [Keeta TS] index.js:81003-81051, 71817-71825
  */
 const statsParent: unknown = Object.getPrototypeOf(KeetaNet.lib.Stats);
 if (!isStatsPendingConstructor(statsParent)) {

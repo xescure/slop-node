@@ -200,7 +200,7 @@ function needsAdvertising(config: LocalNodeConfig): boolean {
 
 /**
  * The switch dials each manual peer as it is added [Keeta TS] index.js:76692-76736,
- * which Node does as it is constructed [Keeta TS] index.js:74410-74416, and greets
+ * which Node does as it is constructed [Keeta TS] index.js:74457-74463, and greets
  * it with the node's endpoints [Keeta TS] index.js:78313-78330, which a node
  * that advertises where it listens does not know yet; the peers are added once
  * it runs.
@@ -439,7 +439,7 @@ export class LocalNode extends ClientNode {
 	 * so a node would otherwise start without a peer it was given and say so
 	 * only in its log. A manual peer may use a private address, and only an
 	 * https and wss endpoint on an allowed port, unless the policy is lifted
-	 * [Keeta TS] index.js:85158-85253.
+	 * [Keeta TS] index.js:86946-87041.
 	 */
 	#refuseManualPeersTheSwitchRefuses(): void {
 		const { allowPrivatePeerEndpoints, allowedPeerPorts } = this.switch.config;
@@ -458,7 +458,7 @@ export class LocalNode extends ClientNode {
 		return(nodeNetworkClosedToP2P(this.config.network, this.ledger.ledgerWriteMode) === undefined);
 	}
 
-	/** A ledger that is read-only adds nothing, bootstrapped or not [Keeta TS] index.js:72188-72190. */
+	/** A ledger that is read-only adds nothing, bootstrapped or not [Keeta TS] index.js:72228-72230. */
 	#startBootstrap(): BootstrapClient | undefined {
 		const mode = this.ledger.ledgerWriteMode;
 		switch (mode) {
@@ -488,7 +488,7 @@ export class LocalNode extends ClientNode {
 	/**
 	 * Unlike Node.main, success does not end the process: run returns once the
 	 * node listens, and the node then serves until it is stopped. A failure to
-	 * start ends the process as Node.main does [Keeta TS] index.js:74359-74367.
+	 * start ends the process as Node.main does [Keeta TS] index.js:74405-74413.
 	 */
 	static override main(config: LocalNodeConfig): void {
 		const node = new LocalNode(config);

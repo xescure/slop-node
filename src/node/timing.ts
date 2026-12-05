@@ -11,8 +11,8 @@ function recordNothing(): void {
  * [Keeta TS] index.js:74368-74369; a long-lived node's is never read, yet
  * every transaction of the work it does itself, catching up, its garbage
  * collection, messages from peers, a replay, would add sections to it until
- * the process ends [Keeta TS] index.js:72222-72234, 73157, 73199,
- * 74662-74687, 74705-74711, 74757-74764: about 20,000 a minute while a node
+ * the process ends [Keeta TS] index.js:72262-72274, 73197, 73239,
+ * 74775-74800, 74818-74824, 74870-74877: about 20,000 a minute while a node
  * catches up on the main network.
  */
 export function recordNoTiming(timing: RequestTiming): void {

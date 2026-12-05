@@ -71,7 +71,7 @@ const purgeExpiredEntries: Statement<[string, Date, number]> = kvStatement('purg
 /*
  * Counts in double precision, as upstream's memory store counts in
  * JavaScript numbers. An expired counter counts from zero and loses its
- * expiry; an unexpired one keeps it [Keeta TS] index.js:69561-69580. A live
+ * expiry; an unexpired one keeps it [Keeta TS] index.js:69601-69620. A live
  * value that is not a number returns no row.
  */
 const incrementEntry: Statement<[string, string, number, Date], { total: string }> = kvStatement('increment_entry', `
@@ -137,7 +137,7 @@ function createKVError(code: KVErrorCode, message: string): Error {
 /**
  * The moment an entry stored now with this ttl expires, by the caller's
  * clock, as upstream's memory store computes it
- * [Keeta TS] index.js:69517-69520. The store refuses a ttl that names no
+ * [Keeta TS] index.js:69557-69560. The store refuses a ttl that names no
  * moment a Date can hold.
  */
 function expiryOf(ttl: number | undefined): Date | null {
@@ -243,7 +243,7 @@ export class PostgresKVStorage implements KVStorageProviderAPI {
 	/**
 	 * A named arena's live entry, or, in the null arena, the buffer under the
 	 * key as uppercase hex, as upstream prints a BufferStorage
-	 * [Keeta TS] index.js:69495-69500, 69527-69544, 82238-82241.
+	 * [Keeta TS] index.js:69527-69532, 69567-69584, 83976-83979.
 	 */
 	async get(arena: string | null, key: string): Promise<JSONSerializable | undefined> {
 		if (arena === null) {
@@ -288,7 +288,7 @@ export class PostgresKVStorage implements KVStorageProviderAPI {
 	/**
 	 * Folds the change into the null arena's buffer under the key; the arena
 	 * argument is ignored, as upstream ignores it
-	 * [Keeta TS] index.js:69461-69466, 69581-69598.
+	 * [Keeta TS] index.js:69489-69494, 69621-69638.
 	 */
 	async xor(_arena: null, key: string, change: BufferStorage): Promise<void> {
 		if (!key.startsWith(BUFFER_KEY_PREFIX)) {

@@ -502,7 +502,7 @@ type HeldStaples = {
 
 /**
  * Holds every staple the switch hands the node, inside the switch's handling
- * of the message [Keeta TS] index.js:78716-78728, 74528-74534, until released.
+ * of the message [Keeta TS] index.js:78716-78728, 74510-74516, until released.
  */
 function holdStaplesInNode(node: LocalNode): HeldStaples {
 	const handle = node.recvMessageFromPeer.bind(node);
@@ -1111,7 +1111,7 @@ describe('a node configured from its environment', function() {
 	/*
 	 * On the main network the switch keeps a peer only at an https and wss
 	 * endpoint on port 443 at a public address [Keeta TS] index.js:77628-77646,
-	 * 85190-85253, and its address policy cannot be lifted there
+	 * 86978-87041, and its address policy cannot be lifted there
 	 * [Keeta TS] index.js:76386-76389.
 	 */
 	test('serves peers over /p2p and HTTP on main in no-voting mode, but keeps none at a loopback address', async function() {
@@ -1156,7 +1156,7 @@ describe('a node built in code voting on main', function() {
 /*
  * Open to peers, a node on main in no-voting mode still votes and quotes
  * nothing: the ledger refuses both in any mode but read-write
- * [Keeta TS] index.js:71847-71849, 73032-73034, before a vote is built.
+ * [Keeta TS] index.js:71887-71889, 73072-73074, before a vote is built.
  */
 describe('a node configured to mirror main', function() {
 	test('refuses to vote on or quote a block of main, signing nothing', async function() {
@@ -1255,7 +1255,7 @@ describe('stopping', function() {
 
 	/*
 	 * A node passes on a staple it has added, dialing the peers it is not
-	 * connected to [Keeta TS] index.js:74579-74582, 77297-77478, so a staple
+	 * connected to [Keeta TS] index.js:74596-74599, 77297-77478, so a staple
 	 * still being handled as the node stops dials after its connections were
 	 * closed.
 	 */

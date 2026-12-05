@@ -34,7 +34,7 @@ import type { PublishedToken, TokenOptions } from './support.js';
  * fixed order: the operations themselves, then the requirements, then the
  * owner count of every identifier whose owners changed, then the effect on
  * balances and supplies.
- * [Keeta TS] index.js:70810-70852, 71411-71467, 72658-72806, 72849-72955
+ * [Keeta TS] index.js:70850-70892, 71451-71507, 72698-72846, 72889-72995
  */
 
 const lib = KeetaNet.lib;
@@ -223,7 +223,7 @@ async function certifiedHolders(recorder: CaseRecorder, nodes: readonly number[]
 	/*
 	 * The effect of an ACL for a certificate looks the certificate up in
 	 * storage, so the certificate is stored by an earlier staple.
-	 * [Keeta TS] index.js:69863-69869, 70121-70125
+	 * [Keeta TS] index.js:69903-69909, 70161-70165
 	 */
 	const granted = await confirmed(recorder, [chains.append(await certificateGrant(recorder, published, authority))]);
 	for (const node of nodes) {
@@ -361,7 +361,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A row without a target covers every token: an exact target match is
 	 * preferred, and a row whose target is the account itself is the fallback.
-	 * [Keeta TS] index.js:69739-69762
+	 * [Keeta TS] index.js:69779-69802
 	 */
 	scenario('PM2b', 'SEND_ON_BEHALF granted without a target covers a send of the base token', {}, async function(recorder) {
 		await recorder.addGenesis(0);
@@ -388,7 +388,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A grant earlier in the request without a target applies to the whole
 	 * account, so it covers a requirement for any token.
-	 * [Keeta TS] index.js:70828-70835
+	 * [Keeta TS] index.js:70868-70875
 	 */
 	scenario('PM4b', 'SEND_ON_BEHALF granted without a target earlier in the same request covers a send of the base token', {}, async function(recorder) {
 		await recorder.addGenesis(0);
@@ -400,7 +400,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A grant satisfies a requirement only when it is on the account the
 	 * requirement is for.
-	 * [Keeta TS] index.js:70822-70827
+	 * [Keeta TS] index.js:70862-70867
 	 */
 	scenario('PM5', 'a grant of SEND_ON_BEHALF to oneself on one\'s own account does not cover signing another account\'s send in the same request', {}, async function(recorder) {
 		await recorder.addGenesis(0);
@@ -419,7 +419,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	 * The victim's removal of the flag from the thief matches the drain's
 	 * requirement in its account, principal, target and flag, and differs
 	 * only in its method, so only the method check refuses it.
-	 * [Keeta TS] index.js:70813-70821
+	 * [Keeta TS] index.js:70853-70861
 	 */
 	scenario('PM6', 'removing SEND_ON_BEHALF from a key earlier in the request does not let that key sign the account\'s send', {}, async function(recorder) {
 		await recorder.addGenesis(0);
@@ -433,7 +433,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A token's send of itself skips the token's own ACCESS requirement and
 	 * must still meet the storage account's.
-	 * [Keeta TS] index.js:71229-71267, 71271-71281, 71452-71454
+	 * [Keeta TS] index.js:71269-71307, 71311-71321, 71492-71494
 	 */
 	scenario('S4', 'a token\'s send of itself into a storage account needs the storage account\'s grants like any other', {}, async function(recorder) {
 		await recorder.addGenesis(0);
@@ -478,7 +478,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A RECEIVE that forwards credits the account it forwards to as a SEND
 	 * credits its recipient, with the forwarding account as the depositor
-	 * [Keeta TS] index.js:71229-71268, 71289-71302.
+	 * [Keeta TS] index.js:71269-71308, 71329-71342.
 	 */
 	scenario('RF1', 'a receive that forwards a token without a default permission to an account without an ACL row is refused', {}, async function(recorder) {
 		const { token, chains } = await heldToken(recorder, [0], [], async function(published) {
@@ -627,7 +627,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	 * Once enabled, the operation needs TOKEN_ADMIN_MODIFY_BALANCE on the
 	 * token, and moves the amount between the account and the token's own
 	 * balance, which genesis leaves empty.
-	 * [Keeta TS] index.js:71011-71054, 71388-71405
+	 * [Keeta TS] index.js:71051-71094, 71428-71445
 	 */
 	scenario('OP2', 'a node that enables TOKEN_ADMIN_MODIFY_BALANCE refuses it signed without rights, refuses an owner-signed ADD the token cannot fund, and gives an owner-signed SUBTRACT a temporary vote; a node with default operations refuses it as unsupported', {
 		nodes: [
@@ -644,7 +644,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	}),
 	/*
 	 * An ADD into a storage account needs the storage account to admit the
-	 * token, as a deposit does [Keeta TS] index.js:71229-71253, 71390-71397, and the
+	 * token, as a deposit does [Keeta TS] index.js:71269-71293, 71430-71437, and the
 	 * requirements are checked before the balances.
 	 */
 	scenario('OP5', 'a node that enables TOKEN_ADMIN_MODIFY_BALANCE refuses an ADD into a storage account that does not admit the token for its permissions, and once it does, as the token cannot fund it', {
@@ -692,7 +692,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	/*
 	 * A permanent request validates the ledger outcome again only when its
 	 * blocks include a fee block.
-	 * [Keeta TS] index.js:72149-72155
+	 * [Keeta TS] index.js:72189-72195
 	 */
 	scenario('R1', 'a permanent request without a fee block is given after the recipient lost its ACCESS', {}, async function(recorder) {
 		await revokedBetweenVotes(recorder, false);
@@ -741,7 +741,7 @@ export const permissionScenarios: readonly Scenario[] = [
 	 * start of its block; the ACL's effect is the certificate's, created by
 	 * the operation, so the supply is checked first whatever the operation
 	 * order.
-	 * [Keeta TS] index.js:70090-70125, 71524-71530
+	 * [Keeta TS] index.js:70130-70165, 71564-71570
 	 */
 	scenario('EO18', 'a token block that grants an ACL for a certificate nobody holds and mints past the maximum supply is refused for the supply', {}, async function(recorder) {
 		await recorder.addGenesis(0);

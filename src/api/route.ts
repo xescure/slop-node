@@ -36,7 +36,7 @@ export type RouteMethod = 'GET' | 'POST';
 /**
  * Whether the node a request ran on is synced before the request is
  * answered. A route that peers post to is not: syncing waits for the node's
- * pending sends to peers [Keeta TS] index.js:74436-74442, 76761-76767, among
+ * pending sends to peers [Keeta TS] index.js:74483-74489, 76761-76767, among
  * them its own posts to the peer that is waiting for this answer, so two
  * nodes posting to each other would each wait for the other.
  */

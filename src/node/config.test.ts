@@ -203,7 +203,7 @@ describe('KEETANET_LOCAL_NODE_LOG_LEVEL and KEETANET_LOCAL_NODE_LOG_FILTER', fun
 		expect(problemOf({ KEETANET_LOCAL_NODE_LOG_LEVEL: 'verbose' })).toMatchObject({ kind: 'invalid', variable: 'KEETANET_LOCAL_NODE_LOG_LEVEL', value: 'verbose' });
 	});
 
-	/* [Keeta TS] index.js:73749-73751 matches the filter regardless of case. */
+	/* [Keeta TS] index.js:73789-73791 matches the filter regardless of case. */
 	test('reads the filter as a pattern that ignores case', function() {
 		const { filter } = parse({ KEETANET_LOCAL_NODE_LOG_FILTER: 'ledger|api' }).log;
 		expect(filter?.source).toBe('ledger|api');
@@ -849,7 +849,7 @@ describe('KEETANET_LOCAL_NODE_MANUAL_PEERS', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${FEE_SEED}@${PEER_API}|${PEER_P2P}` })).toEqual({ kind: 'private-key-given', variable: 'KEETANET_LOCAL_NODE_MANUAL_PEERS' });
 	});
 
-	/* The switch keys its peers by account [Keeta TS] index.js:75835-75839, so a second entry would replace the first. */
+	/* The switch keys its peers by account [Keeta TS] index.js:79018-79022, so a second entry would replace the first. */
 	test('refuses a peer named twice', function() {
 		expect(problemOf({ KEETANET_LOCAL_NODE_MANUAL_PEERS: `${PEER},${PEER_KEY}@https://elsewhere.example/api|wss://elsewhere.example/p2p` })).toEqual({ kind: 'duplicate-peer', key: PEER_KEY });
 	});

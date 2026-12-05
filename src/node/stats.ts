@@ -8,7 +8,7 @@ const lib = KeetaNet.lib;
 
 const ClientStats: typeof Stats = lib.Stats;
 
-/** A ledger checksum and every other xor statistic is a hash's width [Keeta TS] index.js:79360. */
+/** A ledger checksum and every other xor statistic is a hash's width [Keeta TS] index.js:80981. */
 const XOR_BUFFER_SIZE = lib.Utils.Hash.HashFunctionLength;
 
 function ignoreFailure(): void {
@@ -19,8 +19,8 @@ function ignoreFailure(): void {
  * The node's statistics, which survive a store that fails for a while.
  *
  * Upstream's sync keeps the promise of a sync that failed, and every later
- * sync, get and getXor awaits it first [Keeta TS] index.js:79475-79476,
- * 79509-79510, 79551-79574: one failed write, such as one made while
+ * sync, get and getXor awaits it first [Keeta TS] index.js:81096-81097,
+ * 81130-81131, 81172-81195: one failed write, such as one made while
  * Postgres restarts, fails all of them until the process restarts, and the
  * changes that sync had taken are lost, the ledger checksum's among them.
  * Here each sync follows the one before it however that one ended, and a

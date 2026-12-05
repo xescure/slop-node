@@ -293,7 +293,7 @@ describe('peers configured through the environment', function() {
 	/*
 	 * A dial waits for the peer's greeting before the switch takes the
 	 * connection [Keeta TS] index.js:75892-75903, 76826, and stopping waits for
-	 * the dial [Keeta TS] index.js:74432-74435 but closes only the connections
+	 * the dial [Keeta TS] index.js:74479-74482 but closes only the connections
 	 * the switch has taken [Keeta TS] index.js:76740-76749; the registration
 	 * then adds the connection to the switch and its store anyway
 	 * [Keeta TS] index.js:76826-76849.

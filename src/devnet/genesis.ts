@@ -133,7 +133,7 @@ export function feeEnvironmentOf(index: RepresentativeIndex): Environment {
 	}
 }
 
-/** A staple is confirmed by votes holding at least this much of the delegated weight [Keeta TS] index.js:72583-72590. */
+/** A staple is confirmed by votes holding at least this much of the delegated weight [Keeta TS] index.js:72623-72630. */
 export function requiredVotingWeight(totalWeight: bigint): bigint {
 	return(((totalWeight * 2n) / 3n) + 1n);
 }
