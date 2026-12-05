@@ -3,7 +3,7 @@ import type { Node } from '@keetanetwork/keetanet-client/lib/node/index.js';
 import type { P2PConnection, P2PPeer, P2PPeerRep, P2PSwitch } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { JSONSerializableObject } from '@keetanetwork/keetanet-client/lib/utils/conversion.js';
 import { nodeNetworkClosedToP2P } from '../node/config.js';
-import { P2PInternals } from '../upstream/internals.js';
+import { P2PInternals, transportHostOf } from '../upstream/internals.js';
 import { assertNever } from '../util/assert-never.js';
 import type { DeclaredP2PGroup, DeclaredResult } from './declared.js';
 import { asPayload, requiredObject, requiredString } from './payload.js';
@@ -259,7 +259,7 @@ async function handleMessage(request: APIRequest, body: unknown): Promise<Messag
 	if (advertisement === undefined) {
 		return(answer(node, false));
 	}
-	const connection = new P2PInternals.HTTPConnection(advertisement.peer, node.switch);
+	const connection = new P2PInternals.HTTPConnection(advertisement.peer, transportHostOf(node.switch));
 	deliver(node, connection, greetingMessage(advertisement));
 	const message = postedMessage(text);
 	switch (message.kind) {

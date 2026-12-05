@@ -14,7 +14,7 @@ Applies with "patch -p1" from the package root.
 
 --- a/client/index.js
 +++ b/client/index.js
-@@ -69414,6 +69414,8 @@
+@@ -69417,6 +69417,8 @@
  const Initial = __importStar(__webpack_require__(3750));
  const Conversion = __importStar(__webpack_require__(2360));
  const Certificate = __importStar(__webpack_require__(5661));
@@ -23,7 +23,7 @@ Applies with "patch -p1" from the package root.
  exports["default"] = {
      /**
       * The `Account` module provides functionality for managing key pairs
-@@ -69423,6 +69425,13 @@
+@@ -69426,6 +69428,13 @@
      Block: block_1.default,
      Error: error_1.KeetaNetError,
      Ledger: ledger_1.default,
@@ -39,7 +39,7 @@ Applies with "patch -p1" from the package root.
      P2P: p2p_1.default,
 --- a/client/index.d.ts
 +++ b/client/index.d.ts
-@@ -1485,6 +1485,13 @@
+@@ -1491,6 +1491,13 @@
      Block: typeof Block;
      Error: typeof KeetaNetError;
      Ledger: typeof import("../lib/ledger").Ledger;

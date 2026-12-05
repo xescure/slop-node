@@ -7,6 +7,7 @@ import type { IdempotentKey } from '@keetanetwork/keetanet-client/lib/ledger/ind
 import type { P2PHttpConnection as HTTPConnectionClass, P2PPeerFromJSO, P2PPeerToJSO, P2PSwitch, P2PWebSocket } from '@keetanetwork/keetanet-client/lib/p2p.js';
 import type { StatsPending as StatsPendingClass } from '@keetanetwork/keetanet-client/lib/stats.js';
 import type { checkPeerEndpoints } from '@keetanetwork/keetanet-client/lib/utils/peer-endpoint.js';
+import type { P2PTransportHost } from '@keetanetwork/keetanet-client/lib/p2p/transport.js';
 
 export type LedgerInternalsAPI = {
 	readonly LedgerStorageBase: typeof LedgerStorageBase;
@@ -91,6 +92,7 @@ export type P2PInternalsAPI = {
 	readonly P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: number;
 	readonly WebSocketServer: BundledWebSocketServerConstructor;
 	readonly checkPeerEndpoints: typeof checkPeerEndpoints;
+	readonly P2P_TTL_ARENAS: readonly string[];
 };
 
 const requiredP2PInternals = {
@@ -100,7 +102,8 @@ const requiredP2PInternals = {
 	P2PPeerToJSO: true,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: true,
 	WebSocketServer: true,
-	checkPeerEndpoints: true
+	checkPeerEndpoints: true,
+	P2P_TTL_ARENAS: true
 } satisfies Record<keyof P2PInternalsAPI, true>;
 
 // The published package exports only the switch; patches/ adds its connection classes, the "ws" it bundles and its peer address check to lib.
@@ -131,8 +134,36 @@ export const P2PInternals: P2PInternalsAPI = {
 	P2PPeerToJSO: KeetaNet.lib.P2PInternals.P2PPeerToJSO,
 	P2P_WEBSOCKET_MAX_PAYLOAD_BYTES: KeetaNet.lib.P2PInternals.P2P_WEBSOCKET_MAX_PAYLOAD_BYTES,
 	WebSocketServer: exposedWebSocketServer,
-	checkPeerEndpoints: KeetaNet.lib.P2PInternals.checkPeerEndpoints
+	checkPeerEndpoints: KeetaNet.lib.P2PInternals.checkPeerEndpoints,
+	P2P_TTL_ARENAS: KeetaNet.lib.P2PInternals.P2P_TTL_ARENAS
 };
+
+export type { P2PTransportHost };
+
+/** The members of the switch its connection classes call, which its typings leave out as internal. */
+const TRANSPORT_HOST_METHODS = ['_countPeerFailure', '_postToPeer', '_ownKeyString', '_recordSelfEndpoint', '_webSocketPingInterval', '_connectionAlive', 'registerConnection', 'unregisterConnection', 'recvMessageFromPeer'] as const satisfies readonly (keyof P2PTransportHost)[];
+
+function isTransportHost(candidate: P2PSwitch): candidate is P2PSwitch & P2PTransportHost {
+	const log: unknown = Reflect.get(candidate, '_log');
+	if (typeof log !== 'object' || log === null) {
+		return(false);
+	}
+	return(TRANSPORT_HOST_METHODS.every(function(name): boolean {
+		return(typeof Reflect.get(candidate, name) === 'function');
+	}));
+}
+
+/**
+ * The switch as its connection classes take it: the switch is the host
+ * they serve, but its typings leave out the members they call, so the
+ * switch is checked to have them.
+ */
+export function transportHostOf(p2pSwitch: P2PSwitch): P2PTransportHost {
+	if (!isTransportHost(p2pSwitch)) {
+		throw(new Error('the switch no longer has the members its connection classes call'));
+	}
+	return(p2pSwitch);
+}
 
 /** How a switch takes and lets go of its connections; both are public in lib/p2p.d.ts. */
 export type SwitchConnectionMethods = Pick<P2PSwitch, 'registerConnection' | 'unregisterConnection'>;

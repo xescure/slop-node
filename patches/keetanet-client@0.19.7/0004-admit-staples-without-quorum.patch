@@ -2,9 +2,9 @@ Let the node admit named staples without the quorum check
 
 Why: Keeta's test network holds staples its representatives admitted with
 less than the quorum of delegated weight that add() requires
-[Keeta TS] index.js:72222-72225, 72570-72589: after one representative held
+[Keeta TS] index.js:72262-72265, 72610-72629: after one representative held
 more than two thirds of the weight on 2026-10-15, five staples on
-2026-10-16 carry only another's vote. No ledger from 0.18.8 to 0.19.5
+2026-10-16 carry only another's vote. No ledger from 0.18.8 to 0.19.7
 replaying the network adds them, so the node needs a way to take exactly
 those.
 Upstream status: the ledger configuration has no such option; votes are
@@ -16,7 +16,7 @@ Applies with "patch -p1" from the package root, after 0001, 0002 and 0003.
 
 --- a/client/index.js
 +++ b/client/index.js
-@@ -72242,7 +72242,8 @@
+@@ -72284,7 +72284,8 @@
              }
          }
          const weightTiming = __classPrivateFieldGet(this, _LedgerAtomicInterface_ledger, "f").node?.timing.startTime('db-add.getWeight');

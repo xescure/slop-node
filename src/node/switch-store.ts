@@ -1,7 +1,7 @@
 import type { KVGenericOptionsType, KVSetOptionsType, KVStorageProviderAPI } from '@keetanetwork/keetanet-client/lib/kv/index.js';
 import type { BufferStorage } from '@keetanetwork/keetanet-client/lib/utils/buffer.js';
 import type { JSONSerializable } from '@keetanetwork/keetanet-client/lib/utils/conversion.js';
-import { KVInternals } from '../upstream/internals.js';
+import { KVInternals, P2PInternals } from '../upstream/internals.js';
 
 function ignoreOutcome(): void {
 	// Only that the operation has settled matters here; its caller hears how.
@@ -79,7 +79,7 @@ export class SwitchStore implements KVStorageProviderAPI {
 	 * settled.
 	 */
 	async detach(): Promise<void> {
-		this.#target = new KVInternals.KVStorageProviderMemory();
+		this.#target = new KVInternals.KVStorageProviderMemory({ ttlArenas: P2PInternals.P2P_TTL_ARENAS });
 		while (this.#inFlight.size > 0) {
 			await Promise.all(this.#inFlight);
 		}

@@ -1,7 +1,7 @@
 import type http from 'node:http';
 import type { Logger } from '@keetanetwork/keetanet-client/lib/log/index.js';
 import type { P2PSwitch } from '@keetanetwork/keetanet-client/lib/p2p.js';
-import { P2PInternals } from '../upstream/internals.js';
+import { P2PInternals, transportHostOf } from '../upstream/internals.js';
 import type { BundledUpgradeInfo, BundledWebSocket, BundledWebSocketServer } from '../upstream/internals.js';
 
 /** Where peers reach the node's peer-to-peer WebSocket, on the API's own server. */
@@ -55,7 +55,7 @@ export class PeerServer {
 	 * unregisters it once registered, as it does the sockets the switch dials.
 	 */
 	#attach(socket: BundledWebSocket, request: http.IncomingMessage): void {
-		void P2PInternals.P2PWebSocket.connectToSwitch(socket, this.#switch, request.socket).catch((error: unknown): void => {
+		void P2PInternals.P2PWebSocket.connectToSwitch(socket, transportHostOf(this.#switch), request.socket).catch((error: unknown): void => {
 			this.#log.error(LOG_SOURCE, 'Attaching a peer\'s socket to the switch failed:', error);
 		});
 	}
