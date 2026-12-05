@@ -433,10 +433,10 @@ export class LocalNode extends ClientNode {
 	}
 
 	/**
-	 * The switch logs and skips a manual peer whose endpoints its address
-	 * policy refuses, and dials the others [Keeta TS] index.js:75529-75535,
-	 * so a node would otherwise start without a peer it was given and say so
-	 * only in its log. A manual peer may use a private address, and only an
+	 * The switch logs and skips a manual peer that names another network or
+	 * whose endpoints its address policy refuses, and dials the others
+	 * [Keeta TS] index.js:75529-75535, 79115-79122, so a node would otherwise
+	 * start without a peer it was given and say so only in its log. A manual peer may use a private address, and only an
 	 * https and wss endpoint on an allowed port, unless the policy is lifted
 	 * [Keeta TS] index.js:86946-87041.
 	 */
@@ -445,6 +445,9 @@ export class LocalNode extends ClientNode {
 		for (const peer of this.config.manualPeers ?? []) {
 			if (peer.kind !== lib.Node.Kind.REPRESENTATIVE) {
 				continue;
+			}
+			if (peer.network !== undefined && peer.network !== this.config.network) {
+				throw(new LocalNodeError({ kind: 'manual-peer-on-another-network', key: peer.key.publicKeyString.get(), peerNetwork: peer.network, network: this.config.network }));
 			}
 			const reason = P2PInternals.checkPeerEndpoints(peer.endpoints, { manual: true, allowPrivate: allowPrivatePeerEndpoints, allowedPorts: allowedPeerPorts });
 			if (reason !== null) {

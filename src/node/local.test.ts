@@ -474,6 +474,17 @@ describe('a node built in code voting on test, open to its peer-to-peer surface'
 		expect(dial).toHaveBeenCalledWith(PEER);
 	});
 
+	// The switch would log and skip it [Keeta TS] index.js:79115-79118.
+	test('refuses to run with a manual peer naming another network, dialing none', async function() {
+		const node = await votingOnTest();
+		const main = KeetaNet.Client.Config.NetworkIDs.main;
+		node.config.manualPeers = [{ ...PEER, network: main }];
+		const dial = vi.spyOn(node.switch, 'addManualPeer');
+
+		await expect(node.run()).rejects.toThrow(new LocalNodeError({ kind: 'manual-peer-on-another-network', key: PEER.key.publicKeyString.get(), peerNetwork: main, network: KeetaNet.Client.Config.NetworkIDs.test }));
+		expect(dial).not.toHaveBeenCalled();
+	});
+
 	test('runs with peers its store remembers', async function() {
 		const node = await votingOnTest();
 		await node.switch.config.kv.set('knownPeers', 'remembered', 'a peer');

@@ -94,9 +94,13 @@ function isRelayed(message: ReadMessage): boolean {
  * [Keeta TS] index.js:78718-78734. The switch keeps a peer it may use as a
  * potential peer [Keeta TS] index.js:76466-76478, 79365, its monitor dials
  * it, and it keeps it as a known peer once it is reached
- * [Keeta TS] index.js:78464-78480, 79417-79449. A representative passes a
- * peer on with a TTL of 0 [Keeta TS] index.js:75957, so one asking to be
- * passed on is none a representative sent.
+ * [Keeta TS] index.js:78464-78480, 79417-79449. A representative of
+ * 0.19.5 or later passes peers on only on a WebSocket, and to another
+ * representative only in its answer to a greeting
+ * [Keeta TS] index.js:75943-75958, so none posts one here; the route takes
+ * one as the switch takes one from any connection it has identified
+ * [Keeta TS] index.js:76466-76478, and always with a TTL of 0, so one asking
+ * to be passed on is refused.
  */
 function republishedPeer(message: ReadMessage): Buffer | undefined {
 	const advertisement = signedAdvertisementOf(message.data);
@@ -117,7 +121,7 @@ type PostedMessage =
 /**
  * The message as the node takes it, if it is one a representative posts
  * over HTTP: a staple [Keeta TS] index.js:74699-74704, 74600, a peer it
- * passes on [Keeta TS] index.js:75938-75959, or its greeting
+ * passes on, which only representatives before 0.19.5 post, or its greeting
  * [Keeta TS] index.js:76110-76118, 78558-78559. The sender's greeting
  * arrives as the greeting field too, of which the signed part is taken; a
  * greeting as the message is not handed to the switch, which would handle
@@ -223,7 +227,7 @@ function answer(node: Node, success: boolean, peers?: JSONSerializableObject[]):
  * the message is. A sender greets the node with its greeting as the message,
  * both when it dials the node and when it probes it, and learns from the
  * answer the peers the node lists [Keeta TS] index.js:76118-76143,
- * 78552-78575, which the switch names [Keeta TS] index.js:75231-75242: the
+ * 78552-78575, which the switch names [Keeta TS] index.js:75236-75242: the
  * answer lists them, and takes the greeting.
  *
  * The answer says whether the message was taken: the greeting a valid

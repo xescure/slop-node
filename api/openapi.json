@@ -1095,7 +1095,7 @@
         },
         "responses": {
           "200": {
-            "description": "Whether the message was accepted, the key the node holds, which a sender takes an answer without as the peer not reached [Keeta TS] index.js:80142-80158, and, in answer to a greeting as the message, the peers the node lists, highest voting weight first and at most 100 [Keeta TS] index.js:75231-75242, 79498-79512, 78662. A greeting is answered with success true only if it was taken, which a sender requires before it counts the peer as reached [Keeta TS] index.js:80163, 76129-76133, 78565.",
+            "description": "Whether the message was accepted, the key the node holds, which a sender takes an answer without as the peer not reached [Keeta TS] index.js:80142-80158, and, in answer to a greeting as the message, the peers the node lists, highest voting weight first and at most 100 [Keeta TS] index.js:75236-75242, 79498-79512, 78662. A greeting is answered with success true only if it was taken, which a sender requires before it counts the peer as reached [Keeta TS] index.js:80163, 76129-76133, 78565.",
             "content": {
               "application/json": {
                 "schema": {

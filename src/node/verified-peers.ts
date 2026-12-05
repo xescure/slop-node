@@ -35,8 +35,11 @@ export function signedBy(key: string, value: JSONSerializable | undefined): JSON
  * greets it, which the switch keeps as a potential peer, dropping the
  * unsigned record [Keeta TS] index.js:76190, 79300-79305, 79365: the answer
  * to the node's own greeting names only other peers
- * [Keeta TS] index.js:79498-79512. A later dial of the manual peer records
- * it as given again, which this store then takes from that greeting.
+ * [Keeta TS] index.js:79498-79512. So a manual peer that cannot dial the
+ * node back, or whose address policy refuses the node's endpoints, stays
+ * unlisted until another peer lists it, and is given with its signature
+ * instead. A later dial of the manual peer records it as given again, which
+ * this store then takes from that greeting.
  */
 export class VerifiedPeerStore implements KVStorageProviderAPI {
 	readonly #store: KVStorageProviderAPI;
