@@ -4,7 +4,7 @@
 
 ## Conventions
 
-- `[Keeta TS] index.js:N` is line N of `client/index.js` in the published `@keetanetwork/keetanet-client` 0.19.5 package.
+- `[Keeta TS] index.js:N` is line N of `client/index.js` in the published `@keetanetwork/keetanet-client` 0.19.7 package.
 - `[Keeta TS 0.18.4] index.js:N` is line N of the same file in the published 0.18.4 package, and likewise for `[Keeta TS 0.18.5]`, `[Keeta TS 0.18.0]` and `[Keeta TS 0.16.2]`.
 - A staple is a `VoteStaple`: the votes of a quorum of representatives together with the blocks they confirm.
 
@@ -73,7 +73,7 @@ The edge-case staples follow the head chronologically but not directly: the bloc
 
 A representative that follows mainnet is also asked to vote on what it follows. Before each staple of the head is added, the replay's representative ledger is asked for a vote on the staple's blocks, `Ledger.vote(staple.blocks)`, with the clock at the staple's timestamp. A vote it gives is a temporary vote over exactly those blocks. Adding the staple next confirms the same blocks, which removes the vote's side-ledger write.
 
-The rules a staple was voted under are those of the release its representatives ran when they voted, and the head was voted in September 2025, before any 0.18 release. The ledgers of 0.18.7, 0.18.8, 0.19.1 and 0.19.5 refuse 466 of the 2,037 staples, every one with `LEDGER_INVALID_PERMISSIONS`. `mainnet/shadow-vote-exceptions.json` lists each refused staple by blocks hash, with its reason, the error code and the refused requirement: its principal, entity, target when it has one, and its base flags and external offsets. A refusal is assigned a reason from the requirement it names: the refusal message gives the principal, entity, target and flags of the first requirement not met [Keeta TS] index.js:72741-72747, and that requirement is found among those `computeEffectOfBlocks` records for the staple. A refusal that no reason explains, or that more than one explains, is a failure, not an exception.
+The rules a staple was voted under are those of the release its representatives ran when they voted, and the head was voted in September 2025, before any 0.18 release. The ledgers of 0.18.7, 0.18.8, 0.19.1, 0.19.5 and 0.19.7 refuse 466 of the 2,037 staples, every one with `LEDGER_INVALID_PERMISSIONS`. `mainnet/shadow-vote-exceptions.json` lists each refused staple by blocks hash, with its reason, the error code and the refused requirement: its principal, entity, target when it has one, and its base flags and external offsets. A refusal is assigned a reason from the requirement it names: the refusal message gives the principal, entity, target and flags of the first requirement not met [Keeta TS] index.js:72741-72747, and that requirement is found among those `computeEffectOfBlocks` records for the staple. A refusal that no reason explains, or that more than one explains, is a failure, not an exception.
 
 | Reason | Staples |
 |---|---|
@@ -103,7 +103,7 @@ The first staple of the chain opens the network address and the base token, and 
 
 ### 6.4 `send-recipient-access`
 
-Every release from 0.10.5 through 0.16.2, the last before 0.18.0, lists a single requirement for a `SEND` to an account that is not a storage account: the sender's `ACCESS` on the token [Keeta TS 0.16.2] index.js:68008-68015. 0.18.0 also lists the recipient's `ACCESS` on the token [Keeta TS 0.18.0] index.js:68263-68279, as 0.18.4, 0.18.7, 0.18.8, 0.19.1 and 0.19.5 do [Keeta TS] index.js:71298-71307, 71311-71321. The npm registry published 0.18.0 at 2026-05-23T16:44:23.024Z, so no representative ran it for a vote older than that, and a staple whose every vote is older was voted without the recipient's requirement.
+Every release from 0.10.5 through 0.16.2, the last before 0.18.0, lists a single requirement for a `SEND` to an account that is not a storage account: the sender's `ACCESS` on the token [Keeta TS 0.16.2] index.js:68008-68015. 0.18.0 also lists the recipient's `ACCESS` on the token [Keeta TS 0.18.0] index.js:68263-68279, as 0.18.4, 0.18.7, 0.18.8, 0.19.1, 0.19.5 and 0.19.7 do [Keeta TS] index.js:71298-71307, 71311-71321. The npm registry published 0.18.0 at 2026-05-23T16:44:23.024Z, so no representative ran it for a vote older than that, and a staple whose every vote is older was voted without the recipient's requirement.
 
 Every requirement of an operation has the block's account or its signer as its principal, except those that credit another account: the recipient's `ACCESS` on the token, and the token's `STORAGE_CAN_HOLD` on a storage account [Keeta TS] index.js:71308-71450, 71466-71477. A `SEND` lists them for its recipient. Since 0.19, a `RECEIVE` that forwards lists them for the account it forwards to, and an `ADD` of `TOKEN_ADMIN_MODIFY_BALANCE` into a storage account lists the token's `STORAGE_CAN_HOLD`. A requirement on a token whose principal is neither the account nor the signer of any block of the staple was therefore recorded, before 0.19, only for the recipients of a `SEND`. A refusal has this reason when every vote of the staple is older than 0.18.0's publication, the refused requirement is `ACCESS` alone with no target, its principal is neither the account nor the signer of any block of the staple, and a `SEND` of the staple lists it as its recipient's after a requirement that is not a self requirement. When every `SEND` that lists it does so after a self requirement, the refusal is `self-requirement-return`'s instead. A refused requirement that only a forwarding `RECEIVE` lists has no reason: no staple of the head has one.
 
@@ -160,7 +160,7 @@ The file equals `mainnet/head.state.jsonl` without its `idempotent` records, byt
 The replay shows three things about the head file:
 
 - **Following.** Every staple applies and none stays deferred. A ledger on the in-memory driver and one on the Postgres driver end in byte-identical state, and that state, the ledger checksum included, equals `mainnet/head.state.jsonl`.
-- **Voting.** The ledgers of 0.18.7, 0.18.8, 0.19.1 and 0.19.5 vote for every staple except 466, and each of those has one named reason (section 6). The 465 of `self-requirement-return` are refused because of the change between 0.18.4 and 0.18.7 that section 6.1 cites; the genesis staple is refused by a ledger of either version, and on mainnet no representative was asked to vote on it, since its only vote is the initial trusted account's (section 6.3).
+- **Voting.** The ledgers of 0.18.7, 0.18.8, 0.19.1, 0.19.5 and 0.19.7 vote for every staple except 466, and each of those has one named reason (section 6). The 465 of `self-requirement-return` are refused because of the change between 0.18.4 and 0.18.7 that section 6.1 cites; the genesis staple is refused by a ledger of either version, and on mainnet no representative was asked to vote on it, since its only vote is the initial trusted account's (section 6.3).
 - **A second implementation.** The independent implementation of section 8 reaches the same state for every record kind except `idempotent`, which it does not store.
 
 It does not show:
