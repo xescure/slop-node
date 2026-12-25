@@ -17,10 +17,10 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
       - id: release
-        uses: xescure/ci/.github/actions/release-images@3fb92398a9e765759a56c2c547b6df653a206084 # main
+        uses: xescure/ci/.github/actions/release-images@a15e29255e4be6e771d96dbbe780b9fd936af7c1 # main
         with:
           test-job: ""
-      - uses: xescure/ci/.github/actions/tag-images@3fb92398a9e765759a56c2c547b6df653a206084 # main
+      - uses: xescure/ci/.github/actions/tag-images@a15e29255e4be6e771d96dbbe780b9fd936af7c1 # main
         with:
           images: ${{ steps.release.outputs.images }}
           tags: ${{ github.ref_name }} latest
@@ -35,6 +35,6 @@ jobs:
           sed -i "s|ghcr.io/xescure/slop-node:latest|ghcr.io/xescure/slop-node:${TAG}|" compose.yaml
           grep -q "ghcr.io/xescure/slop-node:${TAG}" compose.yaml
           gh release create "$TAG" compose.yaml --verify-tag --generate-notes
-      - uses: xescure/ci/.github/actions/prod-branch@3fb92398a9e765759a56c2c547b6df653a206084 # main
+      - uses: xescure/ci/.github/actions/prod-branch@a15e29255e4be6e771d96dbbe780b9fd936af7c1 # main
         with:
           commit: ${{ steps.release.outputs.commit }}
