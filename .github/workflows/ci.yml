@@ -27,7 +27,7 @@ jobs:
       # The called job asks for it to replace the default branch's Nix cache;
       # a called workflow cannot be granted more than its caller gives.
       actions: write
-    uses: xescure/ci/.github/workflows/nix-image.yml@d863f61732e4b9c9706bd7609d31f744a71bce25 # main
+    uses: xescure/ci/.github/workflows/nix-image.yml@03b4bb25f1b3628c87b76cb9be29c45cd0cb1922 # main
     with:
       checks: help run-memory run-postgres closure image
       images: image
@@ -41,6 +41,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: xescure/ci/.github/workflows/pr-images.yml@d863f61732e4b9c9706bd7609d31f744a71bce25 # main
+    uses: xescure/ci/.github/workflows/pr-images.yml@03b4bb25f1b3628c87b76cb9be29c45cd0cb1922 # main
     with:
       images: image
